@@ -231,71 +231,76 @@ function renderBars(container, points) {
 }
 
 function renderCalendar() {
-  const table = $('#calendar-table');
+  const habitTable = $('#habit-table');
+  const calendarTable = $('#calendar-table');
+  const analysisTable = $('#analysis-table');
   const days = getActiveDays();
   const { slots, weekCount } = getMonthCalendar(state.year, state.month);
-  const template = `180px repeat(${slots.length}, 16px) 36px 44px 32px 102px 36px`;
-  const analysisStartColumn = slots.length + 2;
-  table.style.gridTemplateColumns = template;
-  table.innerHTML = '';
+  const calendarTemplate = `repeat(${slots.length}, 24px)`;
+
+  habitTable.style.gridTemplateColumns = '1fr';
+  calendarTable.style.gridTemplateColumns = calendarTemplate;
+  analysisTable.style.gridTemplateColumns = '42px 48px 36px 112px 42px';
+
+  habitTable.innerHTML = '';
+  calendarTable.innerHTML = '';
+  analysisTable.innerHTML = '';
 
   const habitHeader = cell('My Habits', 'grid-cell header big-habit');
-  habitHeader.style.gridColumn = '1';
   habitHeader.style.gridRow = '1 / span 3';
-  table.append(habitHeader);
+  habitTable.append(habitHeader);
 
   for (let week = 0; week < weekCount; week += 1) {
     const weekCell = cell(`Week ${week + 1}`, 'grid-cell week');
-    weekCell.style.gridColumn = `${2 + (week * 7)} / span 7`;
+    weekCell.style.gridColumn = `${1 + (week * 7)} / span 7`;
     weekCell.style.gridRow = '1';
-    table.append(weekCell);
+    calendarTable.append(weekCell);
   }
 
   const analysisTitle = cell('Analysis', 'grid-cell analysis-title');
-  analysisTitle.style.gridColumn = `${analysisStartColumn} / span 5`;
+  analysisTitle.style.gridColumn = '1 / span 5';
   analysisTitle.style.gridRow = '1 / span 2';
-  table.append(analysisTitle);
+  analysisTable.append(analysisTitle);
 
   slots.forEach((slot, index) => {
     const weekday = cell(DAY_NAMES[slot.dayOfWeek], 'grid-cell day');
-    weekday.style.gridColumn = String(index + 2);
+    weekday.style.gridColumn = String(index + 1);
     weekday.style.gridRow = '2';
-    table.append(weekday);
+    calendarTable.append(weekday);
   });
 
-  ['Goal', 'Actual', 'Left', 'Progress', '%'].forEach((label) => {
+  ['Goal', 'Actual', 'Left', 'Progress', '%'].forEach((label, index) => {
     const header = cell(label, 'grid-cell analysis-header');
-    header.style.gridColumn = String(analysisStartColumn + ['Goal', 'Actual', 'Left', 'Progress', '%'].indexOf(label));
+    header.style.gridColumn = String(index + 1);
     header.style.gridRow = '3';
-    table.append(header);
+    analysisTable.append(header);
   });
 
   slots.forEach((slot, index) => {
     const date = cell(slot.day || '', 'grid-cell day');
-    date.style.gridColumn = String(index + 2);
+    date.style.gridColumn = String(index + 1);
     date.style.gridRow = '3';
-    table.append(date);
+    calendarTable.append(date);
   });
 
   state.habits.forEach((habit, habitIndex) => {
     const row = habitIndex + 4;
     const habitName = cell(`${habit.name} ${habit.icon || ''}`, 'grid-cell habit-name');
-    habitName.style.gridColumn = '1';
     habitName.style.gridRow = String(row);
-    table.append(habitName);
+    habitTable.append(habitName);
 
     slots.forEach((slot, slotIndex) => {
       if (!slot.day) {
         const empty = cell('', 'grid-cell checkbox-cell empty-slot');
-        empty.style.gridColumn = String(slotIndex + 2);
+        empty.style.gridColumn = String(slotIndex + 1);
         empty.style.gridRow = String(row);
-        table.append(empty);
+        calendarTable.append(empty);
         return;
       }
 
       const checked = Boolean(habit.completions[slot.day]);
       const wrapper = cell('', `grid-cell checkbox-cell${checked ? ' checked' : ''}${isToday(slot.day) ? ' today' : ''}`);
-      wrapper.style.gridColumn = String(slotIndex + 2);
+      wrapper.style.gridColumn = String(slotIndex + 1);
       wrapper.style.gridRow = String(row);
       const button = document.createElement('button');
       button.type = 'button';
@@ -307,36 +312,36 @@ function renderCalendar() {
         render();
       });
       wrapper.append(button);
-      table.append(wrapper);
+      calendarTable.append(wrapper);
     });
 
     const actual = Object.values(habit.completions).filter(Boolean).length;
     const rate = percent(actual, days);
     const goalCell = cell(days, 'grid-cell analysis-value');
-    goalCell.style.gridColumn = String(analysisStartColumn);
+    goalCell.style.gridColumn = '1';
     goalCell.style.gridRow = String(row);
-    table.append(goalCell);
+    analysisTable.append(goalCell);
 
     const actualCell = cell(actual, 'grid-cell analysis-value');
-    actualCell.style.gridColumn = String(analysisStartColumn + 1);
+    actualCell.style.gridColumn = '2';
     actualCell.style.gridRow = String(row);
-    table.append(actualCell);
+    analysisTable.append(actualCell);
 
     const leftCell = cell(days - actual, 'grid-cell analysis-value');
-    leftCell.style.gridColumn = String(analysisStartColumn + 2);
+    leftCell.style.gridColumn = '3';
     leftCell.style.gridRow = String(row);
-    table.append(leftCell);
+    analysisTable.append(leftCell);
 
     const progressCell = cell('', 'grid-cell analysis-progress');
-    progressCell.style.gridColumn = String(analysisStartColumn + 3);
+    progressCell.style.gridColumn = '4';
     progressCell.style.gridRow = String(row);
     progressCell.innerHTML = `<span class="progress-track"><i class="progress-fill" style="--w:${rate}%"></i></span>`;
-    table.append(progressCell);
+    analysisTable.append(progressCell);
 
     const percentCell = cell(`${rate}%`, 'grid-cell analysis-percent');
-    percentCell.style.gridColumn = String(analysisStartColumn + 4);
+    percentCell.style.gridColumn = '5';
     percentCell.style.gridRow = String(row);
-    table.append(percentCell);
+    analysisTable.append(percentCell);
   });
 }
 
