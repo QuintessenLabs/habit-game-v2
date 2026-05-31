@@ -64,17 +64,14 @@ button {
 
 .left-rail {
   display: grid;
-  grid-template-rows: 72px 118px minmax(232px, 1fr) 148px 124px;
+  grid-template-rows: 72px 118px minmax(0, 1fr);
   gap: 8px;
 }
 
 .panel-dark,
 .calendar-settings h2,
-.habit-list-panel h2,
-.wellness-inputs h2,
 .chart-card h2,
 .donut-card h2,
-.analysis-card h2,
 .wellness-section h2 {
   background: var(--ink);
   color: #fff;
@@ -84,8 +81,10 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
   padding: 10px;
   border: 1px solid var(--soft-grid);
+  text-align: center;
 }
 
 .brand-panel h1 {
@@ -100,17 +99,15 @@ button {
   text-align: center;
   font-weight: 700;
   font-size: 13px;
+  width: 100%;
 }
 
 .calendar-settings,
-.habit-list-panel,
-.wellness-inputs,
 .logo-panel,
 .chart-card,
 .kpi-stack,
 .donut-card,
 .tracker-section,
-.analysis-card,
 .wellness-section {
   background: var(--paper);
   border: 1px solid var(--soft-grid);
@@ -118,11 +115,8 @@ button {
 }
 
 .calendar-settings h2,
-.habit-list-panel h2,
-.wellness-inputs h2,
 .chart-card h2,
 .donut-card h2,
-.analysis-card h2,
 .wellness-section h2 {
   margin: 0;
   min-height: 24px;
@@ -133,8 +127,7 @@ button {
   letter-spacing: 0.2px;
 }
 
-.calendar-settings label,
-.wellness-inputs label {
+.calendar-settings label {
   display: grid;
   grid-template-columns: 70px 1fr;
   align-items: center;
@@ -144,13 +137,11 @@ button {
   font-size: 11px;
 }
 
-.calendar-settings span,
-.wellness-inputs span {
+.calendar-settings span {
   padding-left: 8px;
 }
 
-.calendar-settings select,
-.wellness-inputs input {
+.calendar-settings select {
   height: 28px;
   border: 0;
   border-left: 1px solid var(--soft-grid);
@@ -159,59 +150,6 @@ button {
   padding: 0 8px;
   outline: none;
   font-size: 11px;
-}
-
-.wellness-inputs input[type="range"] {
-  padding: 0;
-}
-
-.metric-save {
-  width: 100%;
-  min-height: 30px;
-  border: 0;
-  border-top: 1px solid var(--soft-grid);
-  background: var(--ink);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.habit-list {
-  overflow: auto;
-  max-height: 100%;
-}
-
-.habit-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 33px;
-  padding: 4px 8px;
-  background: var(--ink-2);
-  color: #fff;
-  border-bottom: 1px solid #bfc8ca;
-  text-align: center;
-  font-weight: 700;
-  line-height: 1.05;
-  font-size: 11px;
-}
-
-.habit-item .delete-habit {
-  position: absolute;
-  right: 4px;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  color: #d8d0c0;
-  background: transparent;
-  font-size: 14px;
-}
-
-.habit-item.active {
-  outline: 3px solid var(--blue);
-  outline-offset: -3px;
 }
 
 .logo-panel {
@@ -445,7 +383,7 @@ button {
   display: grid;
   width: max-content;
   min-width: 100%;
-  grid-auto-rows: 24px;
+  grid-auto-rows: 23px;
   align-content: start;
   background: var(--paper);
 }
@@ -473,6 +411,7 @@ button {
 .grid-cell.header.big-habit {
   font-size: 15px;
   align-content: center;
+  line-height: 1;
 }
 
 .grid-cell.habit-name {

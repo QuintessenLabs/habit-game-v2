@@ -4,6 +4,7 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
 const DAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const DAYS_PER_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 let state = buildDemoState();
 let selectedHabitId = state.habits[0]?.id || null;
@@ -53,7 +54,11 @@ function cryptoId() {
 }
 
 function daysInMonth(year, month) {
-  return new Date(year, month + 1, 0).getDate();
+  return month === 1 && isLeapYear(year) ? 29 : DAYS_PER_MONTH[month];
+}
+
+function isLeapYear(year) {
+  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
 }
 
 function getActiveDays() {
@@ -151,7 +156,6 @@ function clamp(value, min, max) {
 
 function render() {
   renderSelectors();
-  renderHabitList();
   renderCharts();
   renderCalendar();
   renderWellness();
@@ -172,48 +176,6 @@ function renderSelectors() {
   monthSelect.value = state.month;
   $('#sidebar-month').textContent = `- ${MONTHS[state.month]} -`;
   $('#active-tab-label').textContent = MONTHS[state.month];
-  renderWellnessDayOptions();
-}
-
-function renderWellnessDayOptions() {
-  const select = $('#wellness-day-select');
-  const previous = select.value;
-  const currentDay = Math.min(new Date().getDate(), getActiveDays());
-  select.innerHTML = '';
-  for (let day = 1; day <= getActiveDays(); day += 1) {
-    select.append(new Option(String(day), String(day)));
-  }
-  select.value = previous && Number(previous) <= getActiveDays() ? previous : String(currentDay);
-}
-
-function renderHabitList() {
-  const list = $('#habit-list');
-  list.innerHTML = '';
-  state.habits.forEach((habit) => {
-    const item = document.createElement('div');
-    item.className = `habit-item${habit.id === selectedHabitId ? ' active' : ''}`;
-    item.innerHTML = `<span>${escapeHtml(habit.name)} ${escapeHtml(habit.icon || '')}</span>`;
-    item.addEventListener('click', () => {
-      selectedHabitId = habit.id;
-      renderHabitList();
-    });
-
-    const deleteButton = document.createElement('button');
-    deleteButton.className = 'delete-habit';
-    deleteButton.type = 'button';
-    deleteButton.title = 'Delete habit';
-    deleteButton.textContent = '×';
-    deleteButton.addEventListener('click', (event) => {
-      event.stopPropagation();
-      state.habits = state.habits.filter((candidate) => candidate.id !== habit.id);
-      selectedHabitId = state.habits[0]?.id || null;
-      saveState();
-      render();
-    });
-
-    item.append(deleteButton);
-    list.append(item);
-  });
 }
 
 function renderCharts() {
@@ -226,7 +188,7 @@ function renderCharts() {
   renderBars($('#daily-bars'), daily);
 
   const weeks = [];
-  const slots = getCalendarSlots(state.year, state.month);
+  const { slots } = getMonthCalendar(state.year, state.month);
   for (let start = 0; start < slots.length; start += 7) {
     let done = 0;
     let goal = 0;
@@ -271,49 +233,70 @@ function renderBars(container, points) {
 function renderCalendar() {
   const table = $('#calendar-table');
   const days = getActiveDays();
-  const slots = getCalendarSlots(state.year, state.month);
+  const { slots, weekCount } = getMonthCalendar(state.year, state.month);
   const template = `180px repeat(${slots.length}, 16px) 36px 44px 32px 102px 36px`;
+  const analysisStartColumn = slots.length + 2;
   table.style.gridTemplateColumns = template;
   table.innerHTML = '';
 
   const habitHeader = cell('My Habits', 'grid-cell header big-habit');
-  habitHeader.style.gridRow = 'span 3';
+  habitHeader.style.gridColumn = '1';
+  habitHeader.style.gridRow = '1 / span 3';
   table.append(habitHeader);
 
-  for (let week = 0; week < slots.length / 7; week += 1) {
+  for (let week = 0; week < weekCount; week += 1) {
     const weekCell = cell(`Week ${week + 1}`, 'grid-cell week');
-    weekCell.style.gridColumn = 'span 7';
+    weekCell.style.gridColumn = `${2 + (week * 7)} / span 7`;
+    weekCell.style.gridRow = '1';
     table.append(weekCell);
   }
 
   const analysisTitle = cell('Analysis', 'grid-cell analysis-title');
-  analysisTitle.style.gridColumn = 'span 5';
+  analysisTitle.style.gridColumn = `${analysisStartColumn} / span 5`;
+  analysisTitle.style.gridRow = '1 / span 2';
   table.append(analysisTitle);
 
-  slots.forEach((slot) => {
-    table.append(cell(DAY_NAMES[slot.dayOfWeek], 'grid-cell day'));
+  slots.forEach((slot, index) => {
+    const weekday = cell(DAY_NAMES[slot.dayOfWeek], 'grid-cell day');
+    weekday.style.gridColumn = String(index + 2);
+    weekday.style.gridRow = '2';
+    table.append(weekday);
   });
 
   ['Goal', 'Actual', 'Left', 'Progress', '%'].forEach((label) => {
     const header = cell(label, 'grid-cell analysis-header');
-    header.style.gridRow = 'span 2';
+    header.style.gridColumn = String(analysisStartColumn + ['Goal', 'Actual', 'Left', 'Progress', '%'].indexOf(label));
+    header.style.gridRow = '3';
     table.append(header);
   });
 
-  slots.forEach((slot) => {
-    table.append(cell(slot.day || '', 'grid-cell day'));
+  slots.forEach((slot, index) => {
+    const date = cell(slot.day || '', 'grid-cell day');
+    date.style.gridColumn = String(index + 2);
+    date.style.gridRow = '3';
+    table.append(date);
   });
 
-  state.habits.forEach((habit) => {
-    table.append(cell(`${habit.name} ${habit.icon || ''}`, 'grid-cell habit-name'));
-    slots.forEach((slot) => {
+  state.habits.forEach((habit, habitIndex) => {
+    const row = habitIndex + 4;
+    const habitName = cell(`${habit.name} ${habit.icon || ''}`, 'grid-cell habit-name');
+    habitName.style.gridColumn = '1';
+    habitName.style.gridRow = String(row);
+    table.append(habitName);
+
+    slots.forEach((slot, slotIndex) => {
       if (!slot.day) {
-        table.append(cell('', 'grid-cell checkbox-cell empty-slot'));
+        const empty = cell('', 'grid-cell checkbox-cell empty-slot');
+        empty.style.gridColumn = String(slotIndex + 2);
+        empty.style.gridRow = String(row);
+        table.append(empty);
         return;
       }
 
       const checked = Boolean(habit.completions[slot.day]);
       const wrapper = cell('', `grid-cell checkbox-cell${checked ? ' checked' : ''}${isToday(slot.day) ? ' today' : ''}`);
+      wrapper.style.gridColumn = String(slotIndex + 2);
+      wrapper.style.gridRow = String(row);
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = '✓';
@@ -329,21 +312,39 @@ function renderCalendar() {
 
     const actual = Object.values(habit.completions).filter(Boolean).length;
     const rate = percent(actual, days);
-    table.append(cell(days, 'grid-cell analysis-value'));
-    table.append(cell(actual, 'grid-cell analysis-value'));
-    table.append(cell(days - actual, 'grid-cell analysis-value'));
+    const goalCell = cell(days, 'grid-cell analysis-value');
+    goalCell.style.gridColumn = String(analysisStartColumn);
+    goalCell.style.gridRow = String(row);
+    table.append(goalCell);
+
+    const actualCell = cell(actual, 'grid-cell analysis-value');
+    actualCell.style.gridColumn = String(analysisStartColumn + 1);
+    actualCell.style.gridRow = String(row);
+    table.append(actualCell);
+
+    const leftCell = cell(days - actual, 'grid-cell analysis-value');
+    leftCell.style.gridColumn = String(analysisStartColumn + 2);
+    leftCell.style.gridRow = String(row);
+    table.append(leftCell);
 
     const progressCell = cell('', 'grid-cell analysis-progress');
+    progressCell.style.gridColumn = String(analysisStartColumn + 3);
+    progressCell.style.gridRow = String(row);
     progressCell.innerHTML = `<span class="progress-track"><i class="progress-fill" style="--w:${rate}%"></i></span>`;
     table.append(progressCell);
-    table.append(cell(`${rate}%`, 'grid-cell analysis-percent'));
+
+    const percentCell = cell(`${rate}%`, 'grid-cell analysis-percent');
+    percentCell.style.gridColumn = String(analysisStartColumn + 4);
+    percentCell.style.gridRow = String(row);
+    table.append(percentCell);
   });
 }
 
-function getCalendarSlots(year, month) {
+function getMonthCalendar(year, month) {
   const days = daysInMonth(year, month);
-  const firstDayOffset = new Date(year, month, 1).getDay();
-  const totalSlots = Math.ceil((firstDayOffset + days) / 7) * 7;
+  const firstDayOffset = new Date(Date.UTC(year, month, 1)).getUTCDay();
+  const weekCount = Math.ceil((firstDayOffset + days) / 7);
+  const totalSlots = weekCount * 7;
   const slots = [];
 
   for (let index = 0; index < totalSlots; index += 1) {
@@ -354,7 +355,7 @@ function getCalendarSlots(year, month) {
     });
   }
 
-  return slots;
+  return { days, firstDayOffset, weekCount, slots };
 }
 
 function cell(text, className) {
@@ -370,10 +371,6 @@ function isToday(day) {
 }
 
 function renderWellness() {
-  const selectedDay = Number($('#wellness-day-select').value) || Math.min(new Date().getDate(), getActiveDays());
-  $('#mood-input').value = state.wellness[selectedDay]?.mood ?? 3;
-  $('#sleep-input').value = state.wellness[selectedDay]?.sleep ?? '';
-
   const svg = $('#wellness-svg');
   const empty = $('#wellness-empty');
   const days = getActiveDays();
@@ -483,20 +480,6 @@ function bindEvents() {
     });
   });
 
-  $('#wellness-day-select').addEventListener('change', renderWellness);
-
-  $('#save-wellness-btn').addEventListener('click', () => {
-    saveSelectedWellness();
-  });
-
-  $('#mood-input').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') saveSelectedWellness();
-  });
-
-  $('#sleep-input').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') saveSelectedWellness();
-  });
-
   $('#habit-name-input').addEventListener('keydown', (event) => {
     if (event.key === 'Escape') $('#habit-modal').hidden = true;
   });
@@ -514,22 +497,6 @@ function openHabitModal() {
   setTimeout(() => {
     $('#habit-name-input').focus();
   }, 0);
-}
-
-function saveSelectedWellness() {
-  const day = Number($('#wellness-day-select').value);
-  const mood = Number($('#mood-input').value);
-  const sleep = Number($('#sleep-input').value);
-  if (!Number.isFinite(day) || !Number.isFinite(mood) || !Number.isFinite(sleep)) {
-    return;
-  }
-  state.wellness[day] = {
-    mood: clamp(mood, 1, 5),
-    sleep: clamp(sleep, 0, 14)
-  };
-  saveState();
-  renderWellness();
-  $('#settings-note').textContent = `Metrics saved for ${MONTHS[state.month]} ${day}.`;
 }
 
 function bindSettingsEvents() {
