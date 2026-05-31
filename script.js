@@ -1,0 +1,532 @@
+const STORAGE_KEY = 'habitGameV2State';
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+const DAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+let state = buildDemoState();
+let selectedHabitId = state.habits[0]?.id || null;
+
+const $ = (selector) => document.querySelector(selector);
+
+function buildDemoState() {
+  const year = 2026;
+  const month = 2;
+  const habitNames = [
+    ['Wake up at 05:00', '⏰'],
+    ['Gym', '💪'],
+    ['Reading / Learning', '📖'],
+    ['Day Planning', '📋'],
+    ['No Gooning', '💦'],
+    ['Project Work', '🔥'],
+    ['No Alcohol', '🍾'],
+    ['Social Media Detox', '🌿'],
+    ['Goal Journaling', '✍️'],
+    ['Cold Shower', '🚿'],
+    ['10k Steps', '👟'],
+    ['Plan Tomorrow', '🗓️']
+  ];
+  const days = daysInMonth(year, month);
+  const habits = habitNames.map(([name, icon], habitIndex) => {
+    const completions = {};
+    for (let day = 1; day <= days; day += 1) {
+      const earlyPush = day <= 14 && habitIndex < 8;
+      const pattern = (day + habitIndex) % (habitIndex < 3 ? 5 : 7) !== 0;
+      completions[day] = earlyPush || (day < 23 && pattern);
+    }
+    return { id: cryptoId(), name, icon, completions };
+  });
+
+  return {
+    version: 2,
+    year,
+    month,
+    habits,
+    wellness: buildWellness(days)
+  };
+}
+
+function buildWellness(days) {
+  const wellness = {};
+  for (let day = 1; day <= days; day += 1) {
+    wellness[day] = {
+      mood: clamp(Math.round(3 + Math.sin(day / 2) * 1.2 + (day % 5 === 0 ? -1 : 1)), 1, 5),
+      sleep: clamp(Number((7.2 + Math.cos(day / 3) * 1.1 + (day === 19 ? -4 : 0)).toFixed(1)), 0, 14)
+    };
+  }
+  return wellness;
+}
+
+function cryptoId() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  return `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function daysInMonth(year, month) {
+  return new Date(year, month + 1, 0).getDate();
+}
+
+function getActiveDays() {
+  return daysInMonth(state.year, state.month);
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+async function loadState() {
+  const local = localStorage.getItem(STORAGE_KEY);
+  if (local) {
+    try {
+      state = normalizeState(JSON.parse(local));
+      selectedHabitId = state.habits[0]?.id || null;
+      return;
+    } catch {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+
+  try {
+    const response = await fetch('state.json', { cache: 'no-store' });
+    if (response.ok) {
+      state = normalizeState(await response.json());
+      selectedHabitId = state.habits[0]?.id || null;
+      saveState();
+    }
+  } catch {
+    saveState();
+  }
+}
+
+function normalizeState(input) {
+  const now = new Date();
+  const base = buildDemoState();
+  const year = Number(input?.year) || base.year || now.getFullYear();
+  const month = Number.isInteger(Number(input?.month)) ? clamp(Number(input.month), 0, 11) : base.month;
+  const sourceHabits = Array.isArray(input?.habits) ? input.habits : base.habits;
+  const days = daysInMonth(year, month);
+
+  const habits = sourceHabits.map((habit, index) => {
+    const completions = {};
+    if (habit?.completions && typeof habit.completions === 'object') {
+      for (let day = 1; day <= days; day += 1) {
+        completions[day] = Boolean(habit.completions[day]);
+      }
+    } else if (habit?.checked && typeof habit.checked === 'object') {
+      const keys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+      for (let day = 1; day <= days; day += 1) {
+        const key = keys[new Date(year, month, day).getDay()];
+        completions[day] = Boolean(habit.checked[key]);
+      }
+    } else {
+      for (let day = 1; day <= days; day += 1) completions[day] = false;
+    }
+
+    return {
+      id: String(habit?.id || cryptoId()),
+      name: String(habit?.name || `Habit ${index + 1}`),
+      icon: String(habit?.icon || habit?.emoji || '□').slice(0, 4),
+      completions
+    };
+  });
+
+  return {
+    version: 2,
+    year,
+    month,
+    habits,
+    wellness: normalizeWellness(input?.wellness, year, month)
+  };
+}
+
+function normalizeWellness(wellness, year, month) {
+  const days = daysInMonth(year, month);
+  const fallback = buildWellness(days);
+  const result = {};
+  for (let day = 1; day <= days; day += 1) {
+    result[day] = {
+      mood: clamp(Number(wellness?.[day]?.mood ?? fallback[day].mood), 1, 5),
+      sleep: clamp(Number(wellness?.[day]?.sleep ?? fallback[day].sleep), 0, 14)
+    };
+  }
+  return result;
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function render() {
+  renderSelectors();
+  renderHabitList();
+  renderCharts();
+  renderCalendar();
+  renderAnalysis();
+  renderWellness();
+}
+
+function renderSelectors() {
+  const yearSelect = $('#year-select');
+  const monthSelect = $('#month-select');
+
+  if (!yearSelect.children.length) {
+    for (let year = 2024; year <= 2032; year += 1) {
+      yearSelect.append(new Option(year, year));
+    }
+    MONTHS.forEach((month, index) => monthSelect.append(new Option(month, index)));
+  }
+
+  yearSelect.value = state.year;
+  monthSelect.value = state.month;
+  $('#sidebar-month').textContent = `- ${MONTHS[state.month]} -`;
+  $('#active-tab-label').textContent = MONTHS[state.month];
+}
+
+function renderHabitList() {
+  const list = $('#habit-list');
+  list.innerHTML = '';
+  state.habits.forEach((habit) => {
+    const item = document.createElement('div');
+    item.className = `habit-item${habit.id === selectedHabitId ? ' active' : ''}`;
+    item.innerHTML = `<span>${escapeHtml(habit.name)} ${escapeHtml(habit.icon || '')}</span>`;
+    item.addEventListener('click', () => {
+      selectedHabitId = habit.id;
+      renderHabitList();
+    });
+
+    const deleteButton = document.createElement('button');
+    deleteButton.className = 'delete-habit';
+    deleteButton.type = 'button';
+    deleteButton.title = 'Delete habit';
+    deleteButton.textContent = '×';
+    deleteButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      state.habits = state.habits.filter((candidate) => candidate.id !== habit.id);
+      selectedHabitId = state.habits[0]?.id || null;
+      saveState();
+      render();
+    });
+
+    item.append(deleteButton);
+    list.append(item);
+  });
+}
+
+function renderCharts() {
+  const days = getActiveDays();
+  const daily = [];
+  for (let day = 1; day <= days; day += 1) {
+    const done = completedForDay(day);
+    daily.push({ label: String(day).padStart(2, '0'), value: percent(done, state.habits.length) });
+  }
+  renderBars($('#daily-bars'), daily);
+
+  const weeks = [];
+  for (let start = 1; start <= days; start += 7) {
+    const end = Math.min(days, start + 6);
+    let done = 0;
+    let goal = 0;
+    for (let day = start; day <= end; day += 1) {
+      done += completedForDay(day);
+      goal += state.habits.length;
+    }
+    weeks.push({ label: `week ${weeks.length + 1}`, value: percent(done, goal) });
+  }
+  renderBars($('#weekly-bars'), weeks);
+
+  const stats = getStats();
+  $('#goal-count').textContent = stats.goal;
+  $('#completed-count').textContent = stats.completed;
+  $('#left-count').textContent = stats.left;
+  $('#overall-percent').textContent = `${stats.rate}%`;
+  $('#overall-donut').style.setProperty('--p', `${stats.rate}%`);
+}
+
+function renderBars(container, points) {
+  container.innerHTML = '';
+  points.forEach((point) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar-col';
+    bar.dataset.label = point.label;
+    bar.style.setProperty('--h', `${Math.max(4, point.value)}%`);
+    container.append(bar);
+  });
+}
+
+function renderCalendar() {
+  const table = $('#calendar-table');
+  const days = getActiveDays();
+  const template = `154px repeat(${days}, 25px)`;
+  table.style.gridTemplateColumns = template;
+  table.innerHTML = '';
+
+  table.append(cell('Week', 'grid-cell header'));
+  let dayCursor = 1;
+  let weekIndex = 1;
+  while (dayCursor <= days) {
+    const dayOfWeek = new Date(state.year, state.month, dayCursor).getDay();
+    const span = Math.min(days - dayCursor + 1, 7 - dayOfWeek);
+    const weekCell = cell(`Week ${weekIndex}`, 'grid-cell week');
+    weekCell.style.gridColumn = `span ${span}`;
+    table.append(weekCell);
+    dayCursor += span;
+    weekIndex += 1;
+  }
+
+  table.append(cell('', 'grid-cell header'));
+  for (let day = 1; day <= days; day += 1) {
+    table.append(cell(DAY_NAMES[new Date(state.year, state.month, day).getDay()], 'grid-cell day'));
+  }
+
+  table.append(cell('My Habits', 'grid-cell header'));
+  for (let day = 1; day <= days; day += 1) {
+    table.append(cell(day, 'grid-cell day'));
+  }
+
+  state.habits.forEach((habit) => {
+    table.append(cell(`${habit.name} ${habit.icon || ''}`, 'grid-cell habit-name'));
+    for (let day = 1; day <= days; day += 1) {
+      const checked = Boolean(habit.completions[day]);
+      const wrapper = cell('', `grid-cell checkbox-cell${checked ? ' checked' : ''}${isToday(day) ? ' today' : ''}`);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = '✓';
+      button.title = `${habit.name}, ${MONTHS[state.month]} ${day}`;
+      button.addEventListener('click', () => {
+        habit.completions[day] = !habit.completions[day];
+        saveState();
+        render();
+      });
+      wrapper.append(button);
+      table.append(wrapper);
+    }
+  });
+}
+
+function cell(text, className) {
+  const element = document.createElement('div');
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function isToday(day) {
+  const today = new Date();
+  return today.getFullYear() === state.year && today.getMonth() === state.month && today.getDate() === day;
+}
+
+function renderAnalysis() {
+  const list = $('#analysis-list');
+  const topHabits = $('#top-habits');
+  list.innerHTML = '';
+  topHabits.innerHTML = '';
+
+  const days = getActiveDays();
+  const scored = state.habits.map((habit) => {
+    const actual = Object.values(habit.completions).filter(Boolean).length;
+    const rate = percent(actual, days);
+    return { habit, actual, left: days - actual, rate };
+  }).sort((a, b) => b.rate - a.rate);
+
+  scored.forEach(({ habit, actual, left, rate }) => {
+    const row = document.createElement('div');
+    row.className = 'analysis-row';
+    row.innerHTML = `
+      <span>${days}</span>
+      <span>${actual}</span>
+      <span>${left}</span>
+      <span class="progress-track"><i class="progress-fill" style="--w:${rate}%"></i></span>
+      <span>${rate}%</span>
+    `;
+    row.title = habit.name;
+    list.append(row);
+  });
+
+  scored.slice(0, 10).forEach(({ habit, rate }) => {
+    const item = document.createElement('li');
+    item.textContent = `${habit.name} ${habit.icon || ''} (${rate}%)`;
+    topHabits.append(item);
+  });
+}
+
+function renderWellness() {
+  const day = Math.min(new Date().getDate(), getActiveDays());
+  $('#mood-input').value = state.wellness[day]?.mood ?? 4;
+  $('#sleep-input').value = state.wellness[day]?.sleep ?? 7.5;
+
+  const svg = $('#wellness-svg');
+  const days = getActiveDays();
+  const moodPoints = [];
+  const sleepPoints = [];
+  for (let current = 1; current <= days; current += 1) {
+    const x = ((current - 1) / Math.max(1, days - 1)) * 1000;
+    const moodY = 140 - ((state.wellness[current]?.mood ?? 3) / 5) * 120;
+    const sleepY = 140 - ((state.wellness[current]?.sleep ?? 7) / 12) * 120;
+    moodPoints.push([x, clamp(moodY, 8, 142)]);
+    sleepPoints.push([x, clamp(sleepY, 8, 142)]);
+  }
+
+  svg.innerHTML = `
+    <path class="trend-line sleep" d="${linePath(sleepPoints)}"></path>
+    <path class="trend-line mood" d="${linePath(moodPoints)}"></path>
+  `;
+}
+
+function linePath(points) {
+  return points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`).join(' ');
+}
+
+function getStats() {
+  const goal = state.habits.length * getActiveDays();
+  const completed = state.habits.reduce((sum, habit) => {
+    return sum + Object.values(habit.completions).filter(Boolean).length;
+  }, 0);
+  return {
+    goal,
+    completed,
+    left: Math.max(0, goal - completed),
+    rate: percent(completed, goal)
+  };
+}
+
+function completedForDay(day) {
+  return state.habits.reduce((sum, habit) => sum + (habit.completions[day] ? 1 : 0), 0);
+}
+
+function percent(value, total) {
+  return total ? Math.round((value / total) * 100) : 0;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[char]));
+}
+
+function downloadState() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'state.json';
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function setSettingsNote(text) {
+  $('#settings-note').textContent = text;
+}
+
+function bindEvents() {
+  $('#year-select').addEventListener('change', (event) => {
+    state.year = Number(event.target.value);
+    state.wellness = normalizeWellness(state.wellness, state.year, state.month);
+    state = normalizeState(state);
+    saveState();
+    render();
+  });
+
+  $('#month-select').addEventListener('change', (event) => {
+    state.month = Number(event.target.value);
+    state.wellness = normalizeWellness(state.wellness, state.year, state.month);
+    state = normalizeState(state);
+    saveState();
+    render();
+  });
+
+  $('#settings-btn').addEventListener('click', () => {
+    $('#settings-modal').hidden = false;
+  });
+
+  $('[data-close-settings]').addEventListener('click', () => {
+    $('#settings-modal').hidden = true;
+  });
+
+  $('#add-habit-btn').addEventListener('click', () => {
+    $('#settings-modal').hidden = false;
+    $('#habit-name-input').focus();
+  });
+
+  $('#download-state-btn').addEventListener('click', downloadState);
+
+  $('#seed-demo-btn').addEventListener('click', () => {
+    state = buildDemoState();
+    selectedHabitId = state.habits[0]?.id || null;
+    saveState();
+    render();
+    setSettingsNote('Demo month loaded.');
+  });
+
+  $('#reset-state-btn').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    state = { version: 2, year: new Date().getFullYear(), month: new Date().getMonth(), habits: [], wellness: {} };
+    state = normalizeState(state);
+    selectedHabitId = null;
+    saveState();
+    render();
+    setSettingsNote('Local data reset.');
+  });
+
+  $('#state-upload').addEventListener('change', async (event) => {
+    const [file] = event.target.files;
+    if (!file) return;
+    try {
+      state = normalizeState(JSON.parse(await file.text()));
+      selectedHabitId = state.habits[0]?.id || null;
+      saveState();
+      render();
+      setSettingsNote(`${file.name} imported successfully.`);
+    } catch {
+      setSettingsNote('Could not import that JSON file.');
+    } finally {
+      event.target.value = '';
+    }
+  });
+
+  $('#habit-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const nameInput = $('#habit-name-input');
+    const iconInput = $('#habit-icon-input');
+    const name = nameInput.value.trim();
+    if (!name) return;
+
+    const completions = {};
+    for (let day = 1; day <= getActiveDays(); day += 1) completions[day] = false;
+    const habit = {
+      id: cryptoId(),
+      name,
+      icon: iconInput.value.trim() || '□',
+      completions
+    };
+    state.habits.push(habit);
+    selectedHabitId = habit.id;
+    nameInput.value = '';
+    iconInput.value = '';
+    saveState();
+    render();
+    setSettingsNote(`${name} added.`);
+  });
+
+  $('#mood-input').addEventListener('input', updateTodayWellness);
+  $('#sleep-input').addEventListener('input', updateTodayWellness);
+}
+
+function updateTodayWellness() {
+  const day = Math.min(new Date().getDate(), getActiveDays());
+  state.wellness[day] = {
+    mood: Number($('#mood-input').value),
+    sleep: Number($('#sleep-input').value)
+  };
+  saveState();
+  renderWellness();
+}
+
+loadState().then(() => {
+  bindEvents();
+  render();
+});

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Habit Game v2</title>
+  <meta name="description" content="Habit Game v2 spreadsheet-style habit dashboard.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="sheet-shell" aria-label="Habit Game dashboard">
+    <aside class="left-rail">
+      <section class="brand-panel panel-dark">
+        <h1>HABIT TRACKER</h1>
+        <div class="month-badge" id="sidebar-month">- March -</div>
+      </section>
+
+      <section class="calendar-settings">
+        <h2>CALENDAR SETTINGS</h2>
+        <label>
+          <span>Year</span>
+          <select id="year-select"></select>
+        </label>
+        <label>
+          <span>Month</span>
+          <select id="month-select"></select>
+        </label>
+      </section>
+
+      <section class="habit-list-panel">
+        <h2>My Habits</h2>
+        <div id="habit-list" class="habit-list"></div>
+      </section>
+
+      <section class="wellness-inputs">
+        <h2>Overall Metrics</h2>
+        <label>
+          <span>Mood</span>
+          <input id="mood-input" type="range" min="1" max="5" value="4">
+        </label>
+        <label>
+          <span>Hours of Sleep</span>
+          <input id="sleep-input" type="number" min="0" max="14" step="0.5" value="7.5">
+        </label>
+      </section>
+
+      <section class="logo-panel">
+        <div class="logo-figure">HABIT<br>GAME</div>
+        <div class="logo-sub">v2 tracker</div>
+      </section>
+    </aside>
+
+    <section class="dashboard-grid">
+      <header class="sheet-toolbar">
+        <div class="sheet-title">
+          <span class="sheet-tab active" id="active-tab-label">March</span>
+          <span class="sheet-tab">April</span>
+          <span class="sheet-tab">May</span>
+          <span class="sheet-tab">June</span>
+          <span class="sheet-tab">July</span>
+        </div>
+        <div class="toolbar-actions">
+          <button class="icon-button" id="add-habit-btn" title="Add habit" aria-label="Add habit">+</button>
+          <button class="icon-button" id="settings-btn" title="Settings" aria-label="Open settings">⚙</button>
+        </div>
+      </header>
+
+      <section class="chart-row">
+        <article class="chart-card wide">
+          <h2>Daily Progress</h2>
+          <div id="daily-bars" class="bar-chart daily-chart"></div>
+        </article>
+        <article class="chart-card">
+          <h2>Daily Progress</h2>
+          <div id="weekly-bars" class="bar-chart weekly-chart"></div>
+        </article>
+        <article class="kpi-stack">
+          <div><span>Goal</span><strong id="goal-count">0</strong></div>
+          <div><span>Completed</span><strong id="completed-count">0</strong></div>
+          <div><span>Left</span><strong id="left-count">0</strong></div>
+        </article>
+        <article class="donut-card">
+          <h2>Overall Stats</h2>
+          <div class="donut-wrap">
+            <div class="donut" id="overall-donut"><span id="overall-percent">0%</span></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="tracker-section">
+        <div class="calendar-table" id="calendar-table"></div>
+      </section>
+
+      <section class="analysis-section">
+        <article class="analysis-card">
+          <h2>Analysis</h2>
+          <div class="analysis-head">
+            <span>Goal</span><span>Actual</span><span>Left</span><span>Progress</span><span>%</span>
+          </div>
+          <div id="analysis-list" class="analysis-list"></div>
+        </article>
+
+        <article class="analysis-card compact">
+          <h2>Top 10 Habits</h2>
+          <ol id="top-habits" class="top-habits"></ol>
+        </article>
+      </section>
+
+      <section class="wellness-section">
+        <h2>Overall wellness</h2>
+        <div class="wellness-chart">
+          <svg id="wellness-svg" viewBox="0 0 1000 150" role="img" aria-label="Mood and sleep trend"></svg>
+        </div>
+        <div class="legend">
+          <span><i class="dot mood"></i>Mood</span>
+          <span><i class="dot sleep"></i>Hours of Sleep</span>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <header>
+        <h2 id="settings-title">Settings</h2>
+        <button class="icon-button" data-close-settings title="Close" aria-label="Close settings">×</button>
+      </header>
+      <div class="settings-grid">
+        <label class="file-drop">
+          <strong>Upload state.json</strong>
+          <span>Import a previous export or the original app state file.</span>
+          <input id="state-upload" type="file" accept=".json,application/json">
+        </label>
+        <button class="settings-action" id="download-state-btn">Download state.json</button>
+        <button class="settings-action" id="seed-demo-btn">Load demo month</button>
+        <button class="settings-action danger" id="reset-state-btn">Reset local data</button>
+      </div>
+      <form class="habit-editor" id="habit-form">
+        <h3>Add Habit</h3>
+        <input id="habit-name-input" type="text" placeholder="Habit name" autocomplete="off">
+        <input id="habit-icon-input" type="text" placeholder="Icon" maxlength="4" autocomplete="off">
+        <button type="submit">Add</button>
+      </form>
+      <p class="settings-note" id="settings-note">Changes save automatically in this browser.</p>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
