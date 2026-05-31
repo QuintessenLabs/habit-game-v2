@@ -1,6 +1,6 @@
 :root {
-  --ink: #07171d;
-  --ink-2: #0b222a;
+  --ink: #062c2b;
+  --ink-2: #073837;
   --paper: #f4f0e7;
   --paper-2: #e8e2d6;
   --paper-3: #d8d0c0;
@@ -237,8 +237,8 @@ button {
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(620px, 1fr) 230px;
-  grid-template-rows: 34px 164px minmax(320px, 1fr) 170px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 34px 164px minmax(330px, 1fr) 170px;
   gap: 8px;
 }
 
@@ -436,16 +436,18 @@ button {
 }
 
 .tracker-section {
-  grid-column: 1;
+  grid-column: 1 / -1;
   min-width: 0;
   overflow: auto;
 }
 
 .calendar-table {
   display: grid;
-  min-width: 960px;
+  width: max-content;
+  min-width: 100%;
   grid-auto-rows: 24px;
   align-content: start;
+  background: var(--paper);
 }
 
 .grid-cell {
@@ -461,19 +463,29 @@ button {
 
 .grid-cell.header,
 .grid-cell.week,
-.grid-cell.day {
+.grid-cell.day,
+.grid-cell.analysis-title,
+.grid-cell.analysis-header {
   background: var(--ink);
   color: #fff;
 }
 
+.grid-cell.header.big-habit {
+  font-size: 15px;
+  align-content: center;
+}
+
 .grid-cell.habit-name {
-  justify-content: start;
-  padding: 0 8px;
+  justify-content: center;
+  padding: 0 6px;
   background: var(--ink-2);
   color: #fff;
   border-color: #bfc8ca;
-  font-size: 12px;
+  font-size: 10px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
 }
 
 .checkbox-cell {
@@ -481,8 +493,8 @@ button {
 }
 
 .checkbox-cell button {
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   display: grid;
   place-items: center;
   border: 2px solid #bdb6aa;
@@ -492,6 +504,10 @@ button {
   line-height: 1;
   font-size: 12px;
   font-weight: 900;
+}
+
+.checkbox-cell.empty-slot {
+  background: #efe8dc;
 }
 
 .checkbox-cell.checked button {
@@ -504,78 +520,32 @@ button {
   background: #e8f0ff;
 }
 
-.analysis-section {
-  grid-column: 2;
-  grid-row: 3 / 5;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) 184px;
-  gap: 8px;
-  min-height: 0;
-}
-
-.analysis-card {
-  display: grid;
-  grid-template-rows: 24px 26px 1fr;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.analysis-card.compact {
-  grid-template-rows: 24px 1fr;
-}
-
-.analysis-head,
-.analysis-row {
-  display: grid;
-  grid-template-columns: 38px 42px 34px 1fr 40px;
-  align-items: center;
-  text-align: center;
-  border-bottom: 1px solid var(--soft-grid);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.analysis-head {
-  background: var(--ink-2);
-  color: #fff;
-}
-
-.analysis-list {
-  overflow: auto;
-}
-
-.analysis-row {
-  min-height: 23px;
-  background: var(--paper);
-}
-
 .progress-track {
-  height: 13px;
-  margin: 0 6px;
+  width: 100%;
+  height: 14px;
+  margin: 0 8px;
   background: #e1dbd0;
 }
 
 .progress-fill {
+  display: block;
   height: 100%;
   width: var(--w);
   background: var(--line);
 }
 
-.top-habits {
-  margin: 0;
-  padding: 6px 10px 8px 36px;
-  overflow: auto;
-  font-size: 11px;
-  line-height: 1.45;
+.analysis-value,
+.analysis-percent {
+  font-size: 9px;
+  font-weight: 800;
 }
 
-.top-habits li {
-  padding-left: 4px;
-  border-bottom: 1px solid rgba(188, 181, 169, 0.5);
+.analysis-progress {
+  padding: 0 5px;
 }
 
 .wellness-section {
-  grid-column: 1;
+  grid-column: 1 / -1;
   display: grid;
   grid-template-rows: 24px 1fr 22px;
   min-width: 0;

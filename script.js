@@ -154,7 +154,6 @@ function render() {
   renderHabitList();
   renderCharts();
   renderCalendar();
-  renderAnalysis();
   renderWellness();
 }
 
@@ -227,14 +226,15 @@ function renderCharts() {
   renderBars($('#daily-bars'), daily);
 
   const weeks = [];
-  for (let start = 1; start <= days; start += 7) {
-    const end = Math.min(days, start + 6);
+  const slots = getCalendarSlots(state.year, state.month);
+  for (let start = 0; start < slots.length; start += 7) {
     let done = 0;
     let goal = 0;
-    for (let day = start; day <= end; day += 1) {
-      done += completedForDay(day);
+    slots.slice(start, start + 7).forEach((slot) => {
+      if (!slot.day) return;
+      done += completedForDay(slot.day);
       goal += state.habits.length;
-    }
+    });
     weeks.push({ label: `week ${weeks.length + 1}`, value: percent(done, goal) });
   }
   renderBars($('#weekly-bars'), weeks);
@@ -271,51 +271,90 @@ function renderBars(container, points) {
 function renderCalendar() {
   const table = $('#calendar-table');
   const days = getActiveDays();
-  const template = `154px repeat(${days}, 25px)`;
+  const slots = getCalendarSlots(state.year, state.month);
+  const template = `180px repeat(${slots.length}, 16px) 36px 44px 32px 102px 36px`;
   table.style.gridTemplateColumns = template;
   table.innerHTML = '';
 
-  table.append(cell('Week', 'grid-cell header'));
-  let dayCursor = 1;
-  let weekIndex = 1;
-  while (dayCursor <= days) {
-    const dayOfWeek = new Date(state.year, state.month, dayCursor).getDay();
-    const span = Math.min(days - dayCursor + 1, 7 - dayOfWeek);
-    const weekCell = cell(`Week ${weekIndex}`, 'grid-cell week');
-    weekCell.style.gridColumn = `span ${span}`;
+  const habitHeader = cell('My Habits', 'grid-cell header big-habit');
+  habitHeader.style.gridRow = 'span 3';
+  table.append(habitHeader);
+
+  for (let week = 0; week < slots.length / 7; week += 1) {
+    const weekCell = cell(`Week ${week + 1}`, 'grid-cell week');
+    weekCell.style.gridColumn = 'span 7';
     table.append(weekCell);
-    dayCursor += span;
-    weekIndex += 1;
   }
 
-  table.append(cell('', 'grid-cell header'));
-  for (let day = 1; day <= days; day += 1) {
-    table.append(cell(DAY_NAMES[new Date(state.year, state.month, day).getDay()], 'grid-cell day'));
-  }
+  const analysisTitle = cell('Analysis', 'grid-cell analysis-title');
+  analysisTitle.style.gridColumn = 'span 5';
+  table.append(analysisTitle);
 
-  table.append(cell('My Habits', 'grid-cell header'));
-  for (let day = 1; day <= days; day += 1) {
-    table.append(cell(day, 'grid-cell day'));
-  }
+  slots.forEach((slot) => {
+    table.append(cell(DAY_NAMES[slot.dayOfWeek], 'grid-cell day'));
+  });
+
+  ['Goal', 'Actual', 'Left', 'Progress', '%'].forEach((label) => {
+    const header = cell(label, 'grid-cell analysis-header');
+    header.style.gridRow = 'span 2';
+    table.append(header);
+  });
+
+  slots.forEach((slot) => {
+    table.append(cell(slot.day || '', 'grid-cell day'));
+  });
 
   state.habits.forEach((habit) => {
     table.append(cell(`${habit.name} ${habit.icon || ''}`, 'grid-cell habit-name'));
-    for (let day = 1; day <= days; day += 1) {
-      const checked = Boolean(habit.completions[day]);
-      const wrapper = cell('', `grid-cell checkbox-cell${checked ? ' checked' : ''}${isToday(day) ? ' today' : ''}`);
+    slots.forEach((slot) => {
+      if (!slot.day) {
+        table.append(cell('', 'grid-cell checkbox-cell empty-slot'));
+        return;
+      }
+
+      const checked = Boolean(habit.completions[slot.day]);
+      const wrapper = cell('', `grid-cell checkbox-cell${checked ? ' checked' : ''}${isToday(slot.day) ? ' today' : ''}`);
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = '✓';
-      button.title = `${habit.name}, ${MONTHS[state.month]} ${day}`;
+      button.title = `${habit.name}, ${MONTHS[state.month]} ${slot.day}`;
       button.addEventListener('click', () => {
-        habit.completions[day] = !habit.completions[day];
+        habit.completions[slot.day] = !habit.completions[slot.day];
         saveState();
         render();
       });
       wrapper.append(button);
       table.append(wrapper);
-    }
+    });
+
+    const actual = Object.values(habit.completions).filter(Boolean).length;
+    const rate = percent(actual, days);
+    table.append(cell(days, 'grid-cell analysis-value'));
+    table.append(cell(actual, 'grid-cell analysis-value'));
+    table.append(cell(days - actual, 'grid-cell analysis-value'));
+
+    const progressCell = cell('', 'grid-cell analysis-progress');
+    progressCell.innerHTML = `<span class="progress-track"><i class="progress-fill" style="--w:${rate}%"></i></span>`;
+    table.append(progressCell);
+    table.append(cell(`${rate}%`, 'grid-cell analysis-percent'));
   });
+}
+
+function getCalendarSlots(year, month) {
+  const days = daysInMonth(year, month);
+  const firstDayOffset = new Date(year, month, 1).getDay();
+  const totalSlots = Math.ceil((firstDayOffset + days) / 7) * 7;
+  const slots = [];
+
+  for (let index = 0; index < totalSlots; index += 1) {
+    const day = index - firstDayOffset + 1;
+    slots.push({
+      day: day >= 1 && day <= days ? day : null,
+      dayOfWeek: index % 7
+    });
+  }
+
+  return slots;
 }
 
 function cell(text, className) {
@@ -328,40 +367,6 @@ function cell(text, className) {
 function isToday(day) {
   const today = new Date();
   return today.getFullYear() === state.year && today.getMonth() === state.month && today.getDate() === day;
-}
-
-function renderAnalysis() {
-  const list = $('#analysis-list');
-  const topHabits = $('#top-habits');
-  list.innerHTML = '';
-  topHabits.innerHTML = '';
-
-  const days = getActiveDays();
-  const scored = state.habits.map((habit) => {
-    const actual = Object.values(habit.completions).filter(Boolean).length;
-    const rate = percent(actual, days);
-    return { habit, actual, left: days - actual, rate };
-  }).sort((a, b) => b.rate - a.rate);
-
-  scored.forEach(({ habit, actual, left, rate }) => {
-    const row = document.createElement('div');
-    row.className = 'analysis-row';
-    row.innerHTML = `
-      <span>${days}</span>
-      <span>${actual}</span>
-      <span>${left}</span>
-      <span class="progress-track"><i class="progress-fill" style="--w:${rate}%"></i></span>
-      <span>${rate}%</span>
-    `;
-    row.title = habit.name;
-    list.append(row);
-  });
-
-  scored.slice(0, 10).forEach(({ habit, rate }) => {
-    const item = document.createElement('li');
-    item.textContent = `${habit.name} ${habit.icon || ''} (${rate}%)`;
-    topHabits.append(item);
-  });
 }
 
 function renderWellness() {
