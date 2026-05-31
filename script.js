@@ -39,23 +39,12 @@ function buildDemoState() {
   });
 
   return {
-    version: 2,
+    version: 3,
     year,
     month,
     habits,
-    wellness: buildWellness(days)
+    wellness: {}
   };
-}
-
-function buildWellness(days) {
-  const wellness = {};
-  for (let day = 1; day <= days; day += 1) {
-    wellness[day] = {
-      mood: clamp(Math.round(3 + Math.sin(day / 2) * 1.2 + (day % 5 === 0 ? -1 : 1)), 1, 5),
-      sleep: clamp(Number((7.2 + Math.cos(day / 3) * 1.1 + (day === 19 ? -4 : 0)).toFixed(1)), 0, 14)
-    };
-  }
-  return wellness;
 }
 
 function cryptoId() {
@@ -132,23 +121,26 @@ function normalizeState(input) {
   });
 
   return {
-    version: 2,
+    version: 3,
     year,
     month,
     habits,
-    wellness: normalizeWellness(input?.wellness, year, month)
+    wellness: normalizeWellness(Number(input?.version) >= 3 ? input?.wellness : {}, year, month)
   };
 }
 
 function normalizeWellness(wellness, year, month) {
   const days = daysInMonth(year, month);
-  const fallback = buildWellness(days);
   const result = {};
   for (let day = 1; day <= days; day += 1) {
-    result[day] = {
-      mood: clamp(Number(wellness?.[day]?.mood ?? fallback[day].mood), 1, 5),
-      sleep: clamp(Number(wellness?.[day]?.sleep ?? fallback[day].sleep), 0, 14)
-    };
+    const mood = Number(wellness?.[day]?.mood);
+    const sleep = Number(wellness?.[day]?.sleep);
+    if (Number.isFinite(mood) && Number.isFinite(sleep)) {
+      result[day] = {
+        mood: clamp(mood, 1, 5),
+        sleep: clamp(sleep, 0, 14)
+      };
+    }
   }
   return result;
 }
@@ -181,6 +173,18 @@ function renderSelectors() {
   monthSelect.value = state.month;
   $('#sidebar-month').textContent = `- ${MONTHS[state.month]} -`;
   $('#active-tab-label').textContent = MONTHS[state.month];
+  renderWellnessDayOptions();
+}
+
+function renderWellnessDayOptions() {
+  const select = $('#wellness-day-select');
+  const previous = select.value;
+  const currentDay = Math.min(new Date().getDate(), getActiveDays());
+  select.innerHTML = '';
+  for (let day = 1; day <= getActiveDays(); day += 1) {
+    select.append(new Option(String(day), String(day)));
+  }
+  select.value = previous && Number(previous) <= getActiveDays() ? previous : String(currentDay);
 }
 
 function renderHabitList() {
@@ -245,13 +249,23 @@ function renderCharts() {
 
 function renderBars(container, points) {
   container.innerHTML = '';
+  const axis = document.createElement('div');
+  axis.className = 'y-axis';
+  ['100%', '80%', '60%', '40%', '20%', '0%'].forEach((label) => {
+    const tick = document.createElement('span');
+    tick.textContent = label;
+    axis.append(tick);
+  });
+  const barArea = document.createElement('div');
+  barArea.className = 'bar-area';
   points.forEach((point) => {
     const bar = document.createElement('div');
     bar.className = 'bar-col';
     bar.dataset.label = point.label;
     bar.style.setProperty('--h', `${Math.max(4, point.value)}%`);
-    container.append(bar);
+    barArea.append(bar);
   });
+  container.append(axis, barArea);
 }
 
 function renderCalendar() {
@@ -351,25 +365,32 @@ function renderAnalysis() {
 }
 
 function renderWellness() {
-  const day = Math.min(new Date().getDate(), getActiveDays());
-  $('#mood-input').value = state.wellness[day]?.mood ?? 4;
-  $('#sleep-input').value = state.wellness[day]?.sleep ?? 7.5;
+  const selectedDay = Number($('#wellness-day-select').value) || Math.min(new Date().getDate(), getActiveDays());
+  $('#mood-input').value = state.wellness[selectedDay]?.mood ?? 3;
+  $('#sleep-input').value = state.wellness[selectedDay]?.sleep ?? '';
 
   const svg = $('#wellness-svg');
+  const empty = $('#wellness-empty');
   const days = getActiveDays();
   const moodPoints = [];
   const sleepPoints = [];
   for (let current = 1; current <= days; current += 1) {
+    if (!state.wellness[current]) continue;
     const x = ((current - 1) / Math.max(1, days - 1)) * 1000;
-    const moodY = 140 - ((state.wellness[current]?.mood ?? 3) / 5) * 120;
-    const sleepY = 140 - ((state.wellness[current]?.sleep ?? 7) / 12) * 120;
+    const moodY = 140 - (state.wellness[current].mood / 5) * 120;
+    const sleepY = 140 - (state.wellness[current].sleep / 12) * 120;
     moodPoints.push([x, clamp(moodY, 8, 142)]);
     sleepPoints.push([x, clamp(sleepY, 8, 142)]);
   }
 
+  empty.hidden = moodPoints.length > 0;
+  const moodDots = moodPoints.map(([x, y]) => `<circle class="trend-dot mood" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="5"></circle>`).join('');
+  const sleepDots = sleepPoints.map(([x, y]) => `<circle class="trend-dot sleep" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="5"></circle>`).join('');
   svg.innerHTML = `
     <path class="trend-line sleep" d="${linePath(sleepPoints)}"></path>
     <path class="trend-line mood" d="${linePath(moodPoints)}"></path>
+    ${sleepDots}
+    ${moodDots}
   `;
 }
 
@@ -448,9 +469,65 @@ function bindEvents() {
   });
 
   $('#add-habit-btn').addEventListener('click', () => {
-    $('#settings-modal').hidden = false;
-    $('#habit-name-input').focus();
+    openHabitModal();
   });
+
+  document.querySelectorAll('[data-close-habit]').forEach((button) => {
+    button.addEventListener('click', () => {
+      $('#habit-modal').hidden = true;
+    });
+  });
+
+  $('#wellness-day-select').addEventListener('change', renderWellness);
+
+  $('#save-wellness-btn').addEventListener('click', () => {
+    saveSelectedWellness();
+  });
+
+  $('#mood-input').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') saveSelectedWellness();
+  });
+
+  $('#sleep-input').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') saveSelectedWellness();
+  });
+
+  $('#habit-name-input').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') $('#habit-modal').hidden = true;
+  });
+
+  $('#habit-icon-input').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') $('#habit-modal').hidden = true;
+  });
+}
+
+function openHabitModal() {
+  $('#habit-modal').hidden = false;
+  $('#habit-name-input').value = '';
+  $('#habit-icon-input').value = '';
+  $('#habit-note').textContent = 'New habits start unchecked for every day in the selected month.';
+  setTimeout(() => {
+    $('#habit-name-input').focus();
+  }, 0);
+}
+
+function saveSelectedWellness() {
+  const day = Number($('#wellness-day-select').value);
+  const mood = Number($('#mood-input').value);
+  const sleep = Number($('#sleep-input').value);
+  if (!Number.isFinite(day) || !Number.isFinite(mood) || !Number.isFinite(sleep)) {
+    return;
+  }
+  state.wellness[day] = {
+    mood: clamp(mood, 1, 5),
+    sleep: clamp(sleep, 0, 14)
+  };
+  saveState();
+  renderWellness();
+  $('#settings-note').textContent = `Metrics saved for ${MONTHS[state.month]} ${day}.`;
+}
+
+function bindSettingsEvents() {
 
   $('#download-state-btn').addEventListener('click', downloadState);
 
@@ -464,7 +541,7 @@ function bindEvents() {
 
   $('#reset-state-btn').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEY);
-    state = { version: 2, year: new Date().getFullYear(), month: new Date().getMonth(), habits: [], wellness: {} };
+    state = { version: 3, year: new Date().getFullYear(), month: new Date().getMonth(), habits: [], wellness: {} };
     state = normalizeState(state);
     selectedHabitId = null;
     saveState();
@@ -509,24 +586,13 @@ function bindEvents() {
     iconInput.value = '';
     saveState();
     render();
-    setSettingsNote(`${name} added.`);
+    $('#habit-note').textContent = `${name} added.`;
+    $('#habit-modal').hidden = true;
   });
-
-  $('#mood-input').addEventListener('input', updateTodayWellness);
-  $('#sleep-input').addEventListener('input', updateTodayWellness);
-}
-
-function updateTodayWellness() {
-  const day = Math.min(new Date().getDate(), getActiveDays());
-  state.wellness[day] = {
-    mood: Number($('#mood-input').value),
-    sleep: Number($('#sleep-input').value)
-  };
-  saveState();
-  renderWellness();
 }
 
 loadState().then(() => {
   bindEvents();
+  bindSettingsEvents();
   render();
 });

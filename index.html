@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Habit Game v2</title>
   <meta name="description" content="Habit Game v2 spreadsheet-style habit dashboard.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -35,6 +38,10 @@
       <section class="wellness-inputs">
         <h2>Overall Metrics</h2>
         <label>
+          <span>Day</span>
+          <select id="wellness-day-select"></select>
+        </label>
+        <label>
           <span>Mood</span>
           <input id="mood-input" type="range" min="1" max="5" value="4">
         </label>
@@ -42,6 +49,7 @@
           <span>Hours of Sleep</span>
           <input id="sleep-input" type="number" min="0" max="14" step="0.5" value="7.5">
         </label>
+        <button class="metric-save" id="save-wellness-btn" type="button">Save Metrics</button>
       </section>
 
       <section class="logo-panel">
@@ -71,7 +79,7 @@
           <div id="daily-bars" class="bar-chart daily-chart"></div>
         </article>
         <article class="chart-card">
-          <h2>Daily Progress</h2>
+          <h2>Weekly Progress</h2>
           <div id="weekly-bars" class="bar-chart weekly-chart"></div>
         </article>
         <article class="kpi-stack">
@@ -110,6 +118,7 @@
         <h2>Overall wellness</h2>
         <div class="wellness-chart">
           <svg id="wellness-svg" viewBox="0 0 1000 150" role="img" aria-label="Mood and sleep trend"></svg>
+          <div class="wellness-empty" id="wellness-empty">Log mood and sleep to build this chart.</div>
         </div>
         <div class="legend">
           <span><i class="dot mood"></i>Mood</span>
@@ -135,13 +144,31 @@
         <button class="settings-action" id="seed-demo-btn">Load demo month</button>
         <button class="settings-action danger" id="reset-state-btn">Reset local data</button>
       </div>
-      <form class="habit-editor" id="habit-form">
-        <h3>Add Habit</h3>
-        <input id="habit-name-input" type="text" placeholder="Habit name" autocomplete="off">
-        <input id="habit-icon-input" type="text" placeholder="Icon" maxlength="4" autocomplete="off">
-        <button type="submit">Add</button>
-      </form>
       <p class="settings-note" id="settings-note">Changes save automatically in this browser.</p>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="habit-modal" hidden>
+    <section class="modal habit-modal" role="dialog" aria-modal="true" aria-labelledby="habit-title">
+      <header>
+        <h2 id="habit-title">New Habit</h2>
+        <button class="icon-button" data-close-habit title="Close" aria-label="Close habit form">×</button>
+      </header>
+      <form class="habit-editor" id="habit-form">
+        <label>
+          <span>Habit name</span>
+          <input id="habit-name-input" type="text" placeholder="Habit name" autocomplete="off" required>
+        </label>
+        <label>
+          <span>Icon</span>
+          <input id="habit-icon-input" type="text" placeholder="Icon" maxlength="4" autocomplete="off">
+        </label>
+        <div class="habit-form-actions">
+          <button type="button" class="settings-action" data-close-habit>Cancel</button>
+          <button type="submit" class="settings-action">Create Habit</button>
+        </div>
+      </form>
+      <p class="settings-note" id="habit-note">New habits start unchecked for every day in the selected month.</p>
     </section>
   </div>
 
