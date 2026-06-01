@@ -1,4 +1,6 @@
 const STORAGE_KEY = 'habitGameV2State';
+const STATE_VERSION = 4;
+const LUCID_DREAM_HABIT = ['Lucid Dream', '🌙'];
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
@@ -43,7 +45,8 @@ function buildDefaultState() {
     ['Goal Journaling', '✍️'],
     ['Cold Shower', '🚿'],
     ['10k Steps', '👟'],
-    ['Plan Tomorrow', '🗓️']
+    ['Plan Tomorrow', '🗓️'],
+    LUCID_DREAM_HABIT
   ];
   const days = daysInMonth(year, month);
   const habits = habitNames.map(([name, icon]) => {
@@ -56,7 +59,7 @@ function buildDefaultState() {
   });
 
   return {
-    version: 3,
+    version: STATE_VERSION,
     year,
     month,
     habits,
@@ -80,7 +83,8 @@ function buildDemoState() {
     ['Goal Journaling', '✍️'],
     ['Cold Shower', '🚿'],
     ['10k Steps', '👟'],
-    ['Plan Tomorrow', '🗓️']
+    ['Plan Tomorrow', '🗓️'],
+    LUCID_DREAM_HABIT
   ];
   const days = daysInMonth(year, month);
   const habits = habitNames.map(([name, icon], habitIndex) => {
@@ -106,7 +110,7 @@ function buildDemoState() {
   }
 
   return {
-    version: 3,
+    version: STATE_VERSION,
     year,
     month,
     habits,
@@ -212,13 +216,38 @@ function normalizeState(input) {
     };
   });
 
+  const migratedHabits = Number(input?.version || 0) < STATE_VERSION
+    ? addMissingLucidDreamHabit(habits, year, month)
+    : habits;
+
   return {
-    version: 3,
+    version: STATE_VERSION,
     year,
     month,
-    habits,
+    habits: migratedHabits,
     wellness: normalizeWellness(Number(input?.version) >= 3 ? input?.wellness : {}, year, month)
   };
+}
+
+function addMissingLucidDreamHabit(habits, year, month) {
+  const hasLucidDream = habits.some((habit) => habit.name.trim().toLowerCase() === LUCID_DREAM_HABIT[0].toLowerCase());
+  if (hasLucidDream) return habits;
+
+  const completions = {};
+  const days = daysInMonth(year, month);
+  for (let day = 1; day <= days; day += 1) {
+    completions[getDateKey(year, month, day)] = false;
+  }
+
+  return [
+    ...habits,
+    {
+      id: cryptoId(),
+      name: LUCID_DREAM_HABIT[0],
+      icon: LUCID_DREAM_HABIT[1],
+      completions
+    }
+  ];
 }
 
 function normalizeWellness(wellness, year, month) {
@@ -360,7 +389,7 @@ function renderCalendar() {
   addHabitButton.title = 'Add habit';
   addHabitButton.setAttribute('aria-label', 'Add habit');
   addHabitButton.textContent = '+';
-  addHabitButton.addEventListener('click', openHabitModal);
+  addHabitButton.addEventListener('click', () => openHabitModal());
   habitHeader.append(habitHeaderLabel, addHabitButton);
   habitTable.append(habitHeader);
 
@@ -1040,6 +1069,7 @@ function renderEmojiPicker() {
 }
 
 function openHabitModal(habitId = null) {
+  if (typeof habitId !== 'string') habitId = null;
   editingHabitId = habitId;
   const habit = habitId ? state.habits.find((item) => item.id === habitId) : null;
   $('#habit-modal').hidden = false;
