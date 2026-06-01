@@ -163,6 +163,7 @@ function render() {
   renderCalendar();
   renderWellness();
   updateLayoutHeights();
+  initInvisibleResize();
 }
 
 function renderSelectors() {
@@ -563,10 +564,11 @@ function bindEvents() {
 }
 
 function initInvisibleResize() {
-  const widgets = document.querySelectorAll('.chart-card, .kpi-stack, .donut-card, .tracker-section, .wellness-section, .calendar-settings, .tracker-logo');
+  const widgets = document.querySelectorAll('.chart-card, .kpi-stack, .donut-card, .calendar-table, .analysis-table, .tracker-section, .wellness-section, .calendar-settings, .tracker-logo');
   widgets.forEach((widget) => {
-    if (widget.dataset.resizableReady) return;
+    if (widget.dataset.resizableReady && widget.querySelector('.resize-grip')) return;
     widget.dataset.resizableReady = 'true';
+    widget.querySelectorAll('.resize-grip').forEach((grip) => grip.remove());
     ['e', 's'].forEach((direction) => {
       const grip = document.createElement('span');
       grip.className = `resize-grip ${direction}`;
@@ -582,10 +584,15 @@ function beginResize(event, widget, direction) {
   const startY = event.clientY;
   const startWidth = widget.offsetWidth;
   const startHeight = widget.offsetHeight;
+  const gridResize = direction === 'e' ? getGridResizeContext(widget) : null;
 
   function move(moveEvent) {
     if (direction === 'e') {
-      widget.style.width = `${Math.max(110, startWidth + moveEvent.clientX - startX)}px`;
+      if (gridResize) {
+        resizeGridColumns(gridResize, moveEvent.clientX - startX);
+      } else {
+        widget.style.width = `${Math.max(110, startWidth + moveEvent.clientX - startX)}px`;
+      }
     }
     if (direction === 's') {
       const nextHeight = Math.max(80, startHeight + moveEvent.clientY - startY);
@@ -608,6 +615,40 @@ function beginResize(event, widget, direction) {
 
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', end);
+}
+
+function getGridResizeContext(widget) {
+  const parent = widget.parentElement;
+  if (!parent || !parent.matches('.chart-row, .tracker-section')) return null;
+  const children = [...parent.children].filter((child) => !child.classList.contains('resize-grip'));
+  const index = children.indexOf(widget);
+  if (index < 0 || index >= children.length - 1) return null;
+  const styles = getComputedStyle(parent);
+  const columns = styles.gridTemplateColumns.split(' ').map((value) => parseFloat(value));
+  if (!Number.isFinite(columns[index]) || !Number.isFinite(columns[index + 1])) return null;
+  return {
+    parent,
+    index,
+    startCurrent: columns[index],
+    startNext: columns[index + 1],
+    minCurrent: parent.classList.contains('chart-row') ? [300, 220, 92, 150][index] || 90 : 360,
+    minNext: parent.classList.contains('chart-row') ? [300, 220, 92, 150][index + 1] || 90 : 240
+  };
+}
+
+function resizeGridColumns(context, deltaX) {
+  const total = context.startCurrent + context.startNext;
+  const current = clamp(context.startCurrent + deltaX, context.minCurrent, total - context.minNext);
+  const next = total - current;
+  const columns = getComputedStyle(context.parent).gridTemplateColumns.split(' ');
+  columns[context.index] = `${Math.round(current)}px`;
+  columns[context.index + 1] = `${Math.round(next)}px`;
+  context.parent.style.gridTemplateColumns = columns.join(' ');
+
+  if (context.parent.classList.contains('tracker-section')) {
+    const sideStats = Math.round(next);
+    document.documentElement.style.setProperty('--side-stats', `${sideStats}px`);
+  }
 }
 
 function renderEmojiPicker() {

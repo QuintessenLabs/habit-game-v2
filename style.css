@@ -17,6 +17,10 @@
   --side-stats: 314px;
   --tracker-area: 407px;
   --wellness-area: 150px;
+  --daily-col: minmax(360px, 1.25fr);
+  --weekly-col: minmax(230px, 0.8fr);
+  --goal-col: 116px;
+  --stats-col: 190px;
 }
 
 *,
@@ -208,7 +212,7 @@ button {
 .chart-row {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(360px, 1.25fr) minmax(230px, 0.8fr) 116px 190px;
+  grid-template-columns: var(--daily-col) var(--weekly-col) var(--goal-col) var(--stats-col);
   gap: 8px;
   min-width: 0;
 }
@@ -379,6 +383,7 @@ button {
 
 .table-widget {
   display: grid;
+  position: relative;
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -597,10 +602,11 @@ body::-webkit-scrollbar-corner {
 .wellness-section {
   grid-column: 1 / 2;
   display: grid;
-  grid-template-rows: 24px 1fr 22px;
+  grid-template-rows: 24px minmax(0, 1fr) minmax(16px, 22px);
   min-width: 0;
   width: calc(100% - var(--side-stats) - 6px);
   min-height: 0;
+  overflow: hidden;
 }
 
 .resize-grip {
@@ -629,6 +635,7 @@ body::-webkit-scrollbar-corner {
 .wellness-chart {
   position: relative;
   min-width: 0;
+  min-height: 0;
   padding: 6px 12px 0;
 }
 
@@ -686,8 +693,11 @@ body::-webkit-scrollbar-corner {
   align-items: center;
   justify-content: center;
   gap: 24px;
-  font-size: 11px;
+  min-height: 0;
+  overflow: hidden;
+  font-size: clamp(8px, 1.1vh, 11px);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .legend span {
