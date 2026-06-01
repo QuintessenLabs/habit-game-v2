@@ -236,7 +236,7 @@ function renderCalendar() {
   const analysisTable = $('#analysis-table');
   const days = getActiveDays();
   const { slots, weekCount } = getMonthCalendar(state.year, state.month);
-  const calendarTemplate = `repeat(${slots.length}, 18px)`;
+  const calendarTemplate = `repeat(${slots.length}, var(--tracker-row))`;
 
   habitTable.style.gridTemplateColumns = '1fr';
   calendarTable.style.gridTemplateColumns = calendarTemplate;
