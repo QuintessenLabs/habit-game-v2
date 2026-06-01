@@ -14,6 +14,20 @@ let customWellnessHeight = null;
 
 const $ = (selector) => document.querySelector(selector);
 
+const dateKey = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+function getMonthRelation() {
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  const currentMonth = today.getMonth();
+  
+  if (state.year < currentYear) return 'past';
+  if (state.year > currentYear) return 'future';
+  if (state.month < currentMonth) return 'past';
+  if (state.month > currentMonth) return 'future';
+  return 'current';
+}
+
 function buildDemoState() {
   const year = 2026;
   const month = 2;
@@ -37,7 +51,8 @@ function buildDemoState() {
     for (let day = 1; day <= days; day += 1) {
       const earlyPush = day <= 14 && habitIndex < 8;
       const pattern = (day + habitIndex) % (habitIndex < 3 ? 5 : 7) !== 0;
-      completions[day] = earlyPush || (day < 23 && pattern);
+      const key = dateKey(year, month, day);
+      completions[key] = earlyPush || (day < 23 && pattern);
     }
     return { id: cryptoId(), name, icon, completions };
   });
@@ -107,17 +122,30 @@ function normalizeState(input) {
   const habits = sourceHabits.map((habit, index) => {
     const completions = {};
     if (habit?.completions && typeof habit.completions === 'object') {
-      for (let day = 1; day <= days; day += 1) {
-        completions[day] = Boolean(habit.completions[day]);
+      for (const [key, val] of Object.entries(habit.completions)) {
+        if (key.includes('-')) {
+          completions[key] = Boolean(val);
+        } else {
+          // Old format day number: migrate to YYYY-MM-DD using loaded month/year
+          const dayNum = Number(key);
+          if (dayNum >= 1 && dayNum <= 31) {
+            const newKey = dateKey(year, month, dayNum);
+            completions[newKey] = Boolean(val);
+          }
+        }
       }
     } else if (habit?.checked && typeof habit.checked === 'object') {
       const keys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
       for (let day = 1; day <= days; day += 1) {
         const key = keys[new Date(year, month, day).getDay()];
-        completions[day] = Boolean(habit.checked[key]);
+        const newKey = dateKey(year, month, day);
+        completions[newKey] = Boolean(habit.checked[key]);
       }
     } else {
-      for (let day = 1; day <= days; day += 1) completions[day] = false;
+      for (let day = 1; day <= days; day += 1) {
+        const newKey = dateKey(year, month, day);
+        completions[newKey] = false;
+      }
     }
 
     return {
@@ -138,16 +166,28 @@ function normalizeState(input) {
 }
 
 function normalizeWellness(wellness, year, month) {
-  const days = daysInMonth(year, month);
   const result = {};
-  for (let day = 1; day <= days; day += 1) {
-    const mood = Number(wellness?.[day]?.mood);
-    const sleep = Number(wellness?.[day]?.sleep);
-    if (Number.isFinite(mood) && Number.isFinite(sleep)) {
-      result[day] = {
-        mood: clamp(mood, 1, 5),
-        sleep: clamp(sleep, 0, 14)
-      };
+  if (wellness && typeof wellness === 'object') {
+    for (const [key, val] of Object.entries(wellness)) {
+      const mood = Number(val?.mood);
+      const sleep = Number(val?.sleep);
+      if (Number.isFinite(mood) && Number.isFinite(sleep)) {
+        if (key.includes('-')) {
+          result[key] = {
+            mood: clamp(mood, 1, 5),
+            sleep: clamp(sleep, 0, 14)
+          };
+        } else {
+          const dayNum = Number(key);
+          if (dayNum >= 1 && dayNum <= 31) {
+            const newKey = dateKey(year, month, dayNum);
+            result[newKey] = {
+              mood: clamp(mood, 1, 5),
+              sleep: clamp(sleep, 0, 14)
+            };
+          }
+        }
+      }
     }
   }
   return result;
@@ -183,11 +223,14 @@ function renderSelectors() {
 }
 
 function renderCharts() {
+  const relation = getMonthRelation();
+  const isFuture = relation === 'future';
+
   const days = getActiveDays();
   const daily = [];
   for (let day = 1; day <= days; day += 1) {
-    const done = completedForDay(day);
-    daily.push({ label: String(day).padStart(2, '0'), value: percent(done, state.habits.length) });
+    const done = isFuture ? 0 : completedForDay(day);
+    daily.push({ label: String(day).padStart(2, '0'), value: isFuture ? 0 : percent(done, state.habits.length) });
   }
   renderBars($('#daily-bars'), daily);
 
@@ -198,14 +241,14 @@ function renderCharts() {
     let goal = 0;
     slots.slice(start, start + 7).forEach((slot) => {
       if (!slot.day) return;
-      done += completedForDay(slot.day);
+      done += isFuture ? 0 : completedForDay(slot.day);
       goal += state.habits.length;
     });
-    weeks.push({ label: `week ${weeks.length + 1}`, value: percent(done, goal) });
+    weeks.push({ label: `week ${weeks.length + 1}`, value: isFuture ? 0 : percent(done, goal) });
   }
   renderBars($('#weekly-bars'), weeks);
 
-  const stats = getStats();
+  const stats = isFuture ? { goal: 0, completed: 0, left: 0, rate: 0 } : getStats();
   $('#goal-count').textContent = stats.goal;
   $('#completed-count').textContent = stats.completed;
   $('#left-count').textContent = stats.left;
@@ -280,7 +323,9 @@ function renderCalendar() {
   analysisTable.append(analysisTitle);
 
   slots.forEach((slot, index) => {
-    const weekday = cell(DAY_NAMES[slot.dayOfWeek], 'grid-cell day weekday');
+    const isWeekend = slot.dayOfWeek === 0 || slot.dayOfWeek === 6;
+    const isSlotToday = slot.day && isToday(slot.day);
+    const weekday = cell(DAY_NAMES[slot.dayOfWeek], 'grid-cell day weekday' + (isWeekend ? ' weekend' : '') + (isSlotToday ? ' today' : ''));
     weekday.style.gridColumn = String(index + 1);
     weekday.style.gridRow = '2';
     calendarTable.append(weekday);
@@ -294,7 +339,9 @@ function renderCalendar() {
   });
 
   slots.forEach((slot, index) => {
-    const date = cell(slot.day || '', 'grid-cell day date');
+    const isWeekend = slot.dayOfWeek === 0 || slot.dayOfWeek === 6;
+    const isSlotToday = slot.day && isToday(slot.day);
+    const date = cell(slot.day || '', 'grid-cell day date' + (isWeekend ? ' weekend' : '') + (isSlotToday ? ' today' : ''));
     date.style.gridColumn = String(index + 1);
     date.style.gridRow = '3';
     calendarTable.append(date);
@@ -320,32 +367,60 @@ function renderCalendar() {
     habitTable.append(habitName);
 
     slots.forEach((slot, slotIndex) => {
+      const isWeekend = slot.dayOfWeek === 0 || slot.dayOfWeek === 6;
+      const isSlotToday = slot.day && isToday(slot.day);
+
       if (!slot.day) {
-        const empty = cell('', 'grid-cell checkbox-cell empty-slot');
+        const empty = cell('', 'grid-cell checkbox-cell empty-slot' + (isWeekend ? ' weekend' : ''));
         empty.style.gridColumn = String(slotIndex + 1);
         empty.style.gridRow = String(row);
         calendarTable.append(empty);
         return;
       }
 
-      const checked = Boolean(habit.completions[slot.day]);
-      const wrapper = cell('', `grid-cell checkbox-cell${checked ? ' checked' : ''}${isToday(slot.day) ? ' today' : ''}`);
+      const key = dateKey(state.year, state.month, slot.day);
+      const checked = Boolean(habit.completions[key]);
+      const wrapper = cell('', `grid-cell checkbox-cell${checked ? ' checked' : ''}${isSlotToday ? ' today' : ''}${isWeekend ? ' weekend' : ''}`);
       wrapper.style.gridColumn = String(slotIndex + 1);
       wrapper.style.gridRow = String(row);
+
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = '✓';
       button.title = `${habit.name}, ${MONTHS[state.month]} ${slot.day}`;
-      button.addEventListener('click', () => {
-        habit.completions[slot.day] = !habit.completions[slot.day];
-        saveState();
-        render();
-      });
+
+      // Check if changeable:
+      const relation = getMonthRelation();
+      let canChange = true;
+      if (relation === 'past' || relation === 'future') {
+        canChange = false;
+      } else if (relation === 'current') {
+        const today = new Date();
+        if (slot.day < today.getDate()) {
+          canChange = false;
+        }
+      }
+
+      if (!canChange) {
+        button.disabled = true;
+        wrapper.classList.add('readonly');
+      } else {
+        button.addEventListener('click', () => {
+          habit.completions[key] = !habit.completions[key];
+          saveState();
+          render();
+        });
+      }
       wrapper.append(button);
       calendarTable.append(wrapper);
     });
 
-    const actual = Object.values(habit.completions).filter(Boolean).length;
+    let actual = 0;
+    for (let d = 1; d <= days; d += 1) {
+      const k = dateKey(state.year, state.month, d);
+      if (habit.completions[k]) actual += 1;
+    }
+
     const rate = percent(actual, days);
     const goalCell = cell(days, 'grid-cell analysis-value');
     goalCell.style.gridColumn = '1';
@@ -450,15 +525,21 @@ function renderWellness() {
   const svg = $('#wellness-svg');
   const empty = $('#wellness-empty');
   const days = getActiveDays();
+  const relation = getMonthRelation();
+  const isFuture = relation === 'future';
   const moodPoints = [];
   const sleepPoints = [];
-  for (let current = 1; current <= days; current += 1) {
-    if (!state.wellness[current]) continue;
-    const x = ((current - 1) / Math.max(1, days - 1)) * 1000;
-    const moodY = 140 - (state.wellness[current].mood / 5) * 120;
-    const sleepY = 140 - (state.wellness[current].sleep / 12) * 120;
-    moodPoints.push([x, clamp(moodY, 8, 142)]);
-    sleepPoints.push([x, clamp(sleepY, 8, 142)]);
+  
+  if (!isFuture) {
+    for (let current = 1; current <= days; current += 1) {
+      const key = dateKey(state.year, state.month, current);
+      if (!state.wellness[key]) continue;
+      const x = ((current - 1) / Math.max(1, days - 1)) * 1000;
+      const moodY = 140 - (state.wellness[key].mood / 5) * 120;
+      const sleepY = 140 - (state.wellness[key].sleep / 12) * 120;
+      moodPoints.push([x, clamp(moodY, 8, 142)]);
+      sleepPoints.push([x, clamp(sleepY, 8, 142)]);
+    }
   }
 
   empty.hidden = moodPoints.length > 0;
@@ -477,10 +558,12 @@ function linePath(points) {
 }
 
 function getStats() {
-  const goal = state.habits.length * getActiveDays();
-  const completed = state.habits.reduce((sum, habit) => {
-    return sum + Object.values(habit.completions).filter(Boolean).length;
-  }, 0);
+  const days = getActiveDays();
+  const goal = state.habits.length * days;
+  let completed = 0;
+  for (let day = 1; day <= days; day += 1) {
+    completed += completedForDay(day);
+  }
   return {
     goal,
     completed,
@@ -490,7 +573,8 @@ function getStats() {
 }
 
 function completedForDay(day) {
-  return state.habits.reduce((sum, habit) => sum + (habit.completions[day] ? 1 : 0), 0);
+  const key = dateKey(state.year, state.month, day);
+  return state.habits.reduce((sum, habit) => sum + (habit.completions[key] ? 1 : 0), 0);
 }
 
 function percent(value, total) {
