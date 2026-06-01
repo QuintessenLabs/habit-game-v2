@@ -38,7 +38,7 @@ body {
   margin: 0;
   background: #cfc8bb;
   color: var(--text);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "Orbitron", "Arial Narrow", "Aptos Narrow", sans-serif;
   overflow: hidden;
 }
 
@@ -693,151 +693,113 @@ body::-webkit-scrollbar-corner {
 }
 
 .metafox-logo {
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15));
-  animation: metafox-float 3s ease-in-out infinite;
-}
-
-@keyframes metafox-float {
-  0% { transform: translateY(0px); }
-  50% { transform: translateY(-2px); }
-  100% { transform: translateY(0px); }
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.15));
 }
 
 .crypto-title {
-  font-family: "Inter", sans-serif;
-  font-size: 10px;
+  font-family: inherit;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.5px;
-  text-transform: uppercase;
 }
 
 .support-content {
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  justify-content: center;
+  padding: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
   min-height: 0;
-  background: var(--paper);
-}
-
-.brokeboy-text {
-  font-family: "Inter", sans-serif;
-  font-style: italic;
-  font-size: 10px;
-  color: var(--muted);
-  text-align: center;
-  margin-bottom: 2px;
-  font-weight: 500;
-  letter-spacing: -0.1px;
 }
 
 .support-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: #fffaf0;
-  padding: 4px 6px;
-  border: 1px solid var(--soft-grid);
-  border-radius: 2px;
-  min-width: 0; /* flex shrink safety */
-  transition: all 0.15s ease;
-}
-
-.support-row:hover {
-  border-color: var(--grid);
-  background: #fff8eb;
-  transform: translateY(-0.5px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  min-width: 0;
+  transition: background 0.15s;
 }
 
 .support-row.eth-theme {
-  border-left: 3px solid #f6851b;
+  background: var(--paper);
+  border-bottom: 1px solid var(--soft-grid);
 }
 
 .support-row.sol-theme {
-  border-left: 3px solid #9945ff;
+  background: var(--paper-2);
 }
 
-.support-icon {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.support-row.eth-theme:hover {
+  background: var(--paper-2);
+}
+
+.support-row.sol-theme:hover {
+  background: var(--paper-3);
 }
 
 .support-details {
-  min-width: 0; /* critical for ellipsis on flex children */
+  min-width: 0;
   flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .support-label {
   font-weight: 800;
   text-transform: uppercase;
-  font-size: 7.5px;
-  letter-spacing: 0.3px;
-  margin-bottom: 1px;
-}
-
-.support-row.eth-theme .support-label {
-  color: #d87c30;
-}
-
-.support-row.sol-theme .support-label {
-  color: #7d5cf2;
+  font-size: 8px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
 }
 
 .support-address {
   font-family: monospace;
-  font-size: 9px;
-  display: block;
-  width: 100%;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text);
+  width: 100%;
 }
 
 .support-actions {
   display: flex;
-  gap: 3px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .support-btn {
-  border: 1px solid var(--grid);
+  border: 1px solid var(--ink);
   background: #fffaf0;
   color: var(--ink);
   font-size: 8px;
   font-weight: 800;
-  padding: 0 6px;
-  height: 18px;
-  border-radius: 2px;
-  display: flex;
+  padding: 0 8px;
+  height: 20px;
+  border-radius: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-transform: uppercase;
   line-height: 1;
-  transition: all 0.1s ease;
+  transition: background 0.15s, color 0.15s;
 }
 
 .support-btn:hover {
   background: var(--ink);
   color: #fff;
-  border-color: var(--ink);
 }
 
 .support-btn.meta-pay {
-  background: #f6851b;
-  border-color: #e2761b;
+  background: var(--ink);
   color: #fff;
 }
 
 .support-btn.meta-pay:hover {
-  background: #e2761b;
-  border-color: #c96515;
-  color: #fff;
+  background: #fffaf0;
+  color: var(--ink);
 }
 
 .resize-grip {
