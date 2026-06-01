@@ -7,7 +7,7 @@ const DAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const DAYS_PER_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const EMOJI_CHOICES = ['⏰', '💪', '📖', '📋', '🔥', '🍾', '🌿', '✍️', '🚿', '👟', '🗓️', '🧠', '💧', '🥗', '🧘', '🎯', '💻', '🛏️', '☀️', '🌙', '🎨', '🎵', '📚', '✅'];
 
-let state = buildDemoState();
+let state = buildDefaultState();
 let selectedHabitId = state.habits[0]?.id || null;
 let syncingTrackerScroll = false;
 let customWellnessHeight = null;
@@ -25,9 +25,47 @@ function isFutureMonth(year, month) {
   return false;
 }
 
+function buildDefaultState() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const habitNames = [
+    ['Wake up at 05:00', '⏰'],
+    ['Gym', '💪'],
+    ['Reading / Learning', '📖'],
+    ['Day Planning', '📋'],
+    ['No Gooning', '💦'],
+    ['Project Work', '🔥'],
+    ['No Alcohol', '🍾'],
+    ['Social Media Detox', '🌿'],
+    ['Goal Journaling', '✍️'],
+    ['Cold Shower', '🚿'],
+    ['10k Steps', '👟'],
+    ['Plan Tomorrow', '🗓️']
+  ];
+  const days = daysInMonth(year, month);
+  const habits = habitNames.map(([name, icon]) => {
+    const completions = {};
+    for (let day = 1; day <= days; day += 1) {
+      const key = getDateKey(year, month, day);
+      completions[key] = false;
+    }
+    return { id: cryptoId(), name, icon, completions };
+  });
+
+  return {
+    version: 3,
+    year,
+    month,
+    habits,
+    wellness: {}
+  };
+}
+
 function buildDemoState() {
-  const year = 2026;
-  const month = 2;
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
   const habitNames = [
     ['Wake up at 05:00', '⏰'],
     ['Gym', '💪'],
@@ -54,12 +92,23 @@ function buildDemoState() {
     return { id: cryptoId(), name, icon, completions };
   });
 
+  const wellness = {};
+  for (let day = 1; day <= days; day += 1) {
+    if (day < 23) {
+      const key = getDateKey(year, month, day);
+      wellness[key] = {
+        mood: Math.floor(Math.random() * 3) + 3,
+        sleep: Math.floor(Math.random() * 5) + 6
+      };
+    }
+  }
+
   return {
     version: 3,
     year,
     month,
     habits,
-    wellness: {}
+    wellness
   };
 }
 
@@ -89,6 +138,16 @@ async function loadState() {
   if (local) {
     try {
       state = normalizeState(JSON.parse(local));
+      
+      // Auto-migrate old March 2026 hardcoded demo state to the current real-time month
+      if (state.year === 2026 && state.month === 2 && !localStorage.getItem('habitGameV2_realtimeMigrated')) {
+        localStorage.setItem('habitGameV2_realtimeMigrated', 'true');
+        state = buildDefaultState();
+        selectedHabitId = state.habits[0]?.id || null;
+        saveState();
+        return;
+      }
+      
       selectedHabitId = state.habits[0]?.id || null;
       return;
     } catch {
@@ -110,7 +169,7 @@ async function loadState() {
 
 function normalizeState(input) {
   const now = new Date();
-  const base = buildDemoState();
+  const base = buildDefaultState();
   const year = Number(input?.year) || base.year || now.getFullYear();
   const month = Number.isInteger(Number(input?.month)) ? clamp(Number(input.month), 0, 11) : base.month;
   const sourceHabits = Array.isArray(input?.habits) ? input.habits : base.habits;
@@ -763,9 +822,8 @@ function bindSettingsEvents() {
 
   $('#reset-state-btn').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEY);
-    state = { version: 3, year: new Date().getFullYear(), month: new Date().getMonth(), habits: [], wellness: {} };
-    state = normalizeState(state);
-    selectedHabitId = null;
+    state = buildDefaultState();
+    selectedHabitId = state.habits[0]?.id || null;
     saveState();
     render();
     setSettingsNote('Local data reset.');
