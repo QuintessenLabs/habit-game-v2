@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'habitGameV2State';
-const STATE_VERSION = 4;
-const LUCID_DREAM_HABIT = ['Lucid Dream', '🌙'];
+const STATE_VERSION = 5;
+const LUCID_DREAM_HABIT = ['Lucid Dream', '🌙', true];
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
@@ -49,13 +49,13 @@ function buildDefaultState() {
     LUCID_DREAM_HABIT
   ];
   const days = daysInMonth(year, month);
-  const habits = habitNames.map(([name, icon]) => {
+  const habits = habitNames.map(([name, icon, editableNextDay]) => {
     const completions = {};
     for (let day = 1; day <= days; day += 1) {
       const key = getDateKey(year, month, day);
       completions[key] = false;
     }
-    return { id: cryptoId(), name, icon, completions };
+    return { id: cryptoId(), name, icon, editableNextDay: Boolean(editableNextDay), completions };
   });
 
   return {
@@ -95,7 +95,7 @@ function buildDemoState() {
       const key = getDateKey(year, month, day);
       completions[key] = earlyPush || (day < 23 && pattern);
     }
-    return { id: cryptoId(), name, icon, completions };
+    return { id: cryptoId(), name, icon, editableNextDay: Boolean(habitNames[habitIndex]?.[2]), completions };
   });
 
   const wellness = {};
@@ -133,6 +133,26 @@ function isLeapYear(year) {
 
 function getActiveDays() {
   return daysInMonth(state.year, state.month);
+}
+
+function isPastOrToday(year, month, day) {
+  const today = new Date();
+  const target = new Date(year, month, day);
+  today.setHours(0, 0, 0, 0);
+  target.setHours(0, 0, 0, 0);
+  return target <= today;
+}
+
+function canEditHabitDay(habit, day) {
+  if (isUnlocked) return true;
+  const today = new Date();
+  const isCurrentMonth = state.year === today.getFullYear() && state.month === today.getMonth();
+  if (isCurrentMonth && day === today.getDate()) return true;
+  return Boolean(habit.editableNextDay) && isPastOrToday(state.year, state.month, day);
+}
+
+function canEditWellnessDay(day) {
+  return isUnlocked || isPastOrToday(state.year, state.month, day);
 }
 
 function saveState() {
@@ -212,12 +232,13 @@ function normalizeState(input) {
       id: String(habit?.id || cryptoId()),
       name: String(habit?.name || `Habit ${index + 1}`),
       icon: String(habit?.icon || habit?.emoji || '□').slice(0, 4),
+      editableNextDay: Boolean(habit?.editableNextDay),
       completions
     };
   });
 
   const migratedHabits = Number(input?.version || 0) < STATE_VERSION
-    ? addMissingLucidDreamHabit(habits, year, month)
+    ? migrateDefaultHabitSettings(habits, year, month)
     : habits;
 
   return {
@@ -229,9 +250,12 @@ function normalizeState(input) {
   };
 }
 
-function addMissingLucidDreamHabit(habits, year, month) {
-  const hasLucidDream = habits.some((habit) => habit.name.trim().toLowerCase() === LUCID_DREAM_HABIT[0].toLowerCase());
-  if (hasLucidDream) return habits;
+function migrateDefaultHabitSettings(habits, year, month) {
+  const lucidDream = habits.find((habit) => habit.name.trim().toLowerCase() === LUCID_DREAM_HABIT[0].toLowerCase());
+  if (lucidDream) {
+    lucidDream.editableNextDay = true;
+    return habits;
+  }
 
   const completions = {};
   const days = daysInMonth(year, month);
@@ -245,6 +269,7 @@ function addMissingLucidDreamHabit(habits, year, month) {
       id: cryptoId(),
       name: LUCID_DREAM_HABIT[0],
       icon: LUCID_DREAM_HABIT[1],
+      editableNextDay: true,
       completions
     }
   ];
@@ -428,10 +453,6 @@ function renderCalendar() {
     calendarTable.append(date);
   });
 
-  const today = new Date();
-  const isCurrentMonth = (state.year === today.getFullYear() && state.month === today.getMonth());
-  const todayDay = today.getDate();
-
   state.habits.forEach((habit, habitIndex) => {
     const row = habitIndex + 4;
     const habitName = cell('', 'grid-cell habit-name');
@@ -459,6 +480,10 @@ function renderCalendar() {
       event.preventDefault();
       habitName.classList.remove('drag-over');
       reorderHabit(event.dataTransfer.getData('text/plain'), habit.id);
+    });
+    habitName.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      openHabitModal(habit.id);
     });
     const label = document.createElement('button');
     label.className = 'habit-label';
@@ -504,7 +529,7 @@ function renderCalendar() {
       button.textContent = '✓';
       button.title = `${habit.name}, ${MONTHS[state.month]} ${slot.day}`;
 
-      const canInteract = isUnlocked || (isCurrentMonth && slot.day === todayDay);
+      const canInteract = canEditHabitDay(habit, slot.day);
       if (!canInteract) {
         button.disabled = true;
       } else {
@@ -727,11 +752,6 @@ function renderWellnessInput() {
   const widget = $('#wellness-input-widget');
   if (!widget) return;
   const { slots } = getMonthCalendar(state.year, state.month);
-  const isFuture = isFutureMonth(state.year, state.month);
-  const today = new Date();
-  const isCurrentMonth = (state.year === today.getFullYear() && state.month === today.getMonth());
-  const todayDay = today.getDate();
-
   widget.style.gridTemplateColumns = `repeat(${slots.length}, minmax(var(--tracker-row), 1fr))`;
   widget.innerHTML = '';
 
@@ -764,7 +784,7 @@ function renderWellnessInput() {
     }
     select.value = String(value);
 
-    const canInteract = isUnlocked || (isCurrentMonth && slot.day === todayDay);
+    const canInteract = canEditWellnessDay(slot.day);
     if (!canInteract) {
       select.disabled = true;
     } else {
@@ -822,7 +842,7 @@ function renderWellnessInput() {
     }
     select.value = String(value);
 
-    const canInteract = isUnlocked || (isCurrentMonth && slot.day === todayDay);
+    const canInteract = canEditWellnessDay(slot.day);
     if (!canInteract) {
       select.disabled = true;
     } else {
@@ -1076,8 +1096,11 @@ function openHabitModal(habitId = null) {
   $('#habit-title').textContent = habit ? 'Edit Habit' : 'New Habit';
   $('#habit-name-input').value = habit?.name || '';
   $('#habit-icon-input').value = habit?.icon || EMOJI_CHOICES[0];
+  $('#habit-next-day-input').checked = Boolean(habit?.editableNextDay);
   $('#habit-form button[type="submit"]').textContent = habit ? 'Save Habit' : 'Create Habit';
-  $('#habit-note').textContent = habit ? 'Editing keeps every existing checkmark for this habit.' : 'New habits start unchecked for every day in the selected month.';
+  $('#habit-note').textContent = habit
+    ? 'Right-click opens this settings view. Next-day habits can be edited after the day is complete.'
+    : 'New habits start unchecked for every day in the selected month.';
   setTimeout(() => {
     $('#habit-name-input').focus();
   }, 0);
@@ -1124,6 +1147,7 @@ function bindSettingsEvents() {
     event.preventDefault();
     const nameInput = $('#habit-name-input');
     const iconInput = $('#habit-icon-input');
+    const nextDayInput = $('#habit-next-day-input');
     const name = nameInput.value.trim();
     if (!name) return;
 
@@ -1132,6 +1156,7 @@ function bindSettingsEvents() {
       if (habit) {
         habit.name = name;
         habit.icon = iconInput.value.trim() || '□';
+        habit.editableNextDay = nextDayInput.checked;
         selectedHabitId = habit.id;
         saveState();
         render();
@@ -1151,6 +1176,7 @@ function bindSettingsEvents() {
       id: cryptoId(),
       name,
       icon: iconInput.value.trim() || '□',
+      editableNextDay: nextDayInput.checked,
       completions
     };
     state.habits.push(habit);

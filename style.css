@@ -744,6 +744,28 @@ body::-webkit-scrollbar-corner {
   font-weight: inherit;
 }
 
+.setting-toggle {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 7px 9px;
+  border: 1px solid var(--cell-border);
+  background: var(--cell-bg);
+}
+
+.setting-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--header-bg);
+  order: 2;
+}
+
+.setting-toggle span {
+  color: var(--text);
+}
+
 .habit-row-controls {
   display: inline-flex;
   align-items: center;
