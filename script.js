@@ -253,6 +253,7 @@ function render() {
   renderSelectors();
   renderCharts();
   renderCalendar();
+  renderWellnessInput();
   renderWellness();
   updateLayoutHeights();
   initInvisibleResize();
@@ -593,6 +594,135 @@ function renderWellness() {
     ${sleepDots}
     ${moodDots}
   `;
+}
+
+function renderWellnessInput() {
+  const widget = $('#wellness-input-widget');
+  if (!widget) return;
+  const { slots } = getMonthCalendar(state.year, state.month);
+  const isFuture = isFutureMonth(state.year, state.month);
+  const today = new Date();
+  const isCurrentMonth = (state.year === today.getFullYear() && state.month === today.getMonth());
+  const todayDay = today.getDate();
+
+  widget.style.gridTemplateColumns = `repeat(${slots.length}, minmax(var(--tracker-row), 1fr))`;
+  widget.innerHTML = '';
+
+  // ROW 1: Sleep
+  slots.forEach((slot, index) => {
+    if (!slot.day) {
+      const cellElement = cell('', 'grid-cell wellness-cell empty-slot');
+      cellElement.style.gridColumn = String(index + 1);
+      cellElement.style.gridRow = '1';
+      widget.append(cellElement);
+      return;
+    }
+
+    const key = getDateKey(state.year, state.month, slot.day);
+    const value = state.wellness[key]?.sleep ?? '';
+    const isDayToday = slot.day && isToday(slot.day);
+
+    const cellElement = cell('', `grid-cell wellness-cell${isDayToday ? ' today' : ''}`);
+    cellElement.style.gridColumn = String(index + 1);
+    cellElement.style.gridRow = '1';
+
+    const select = document.createElement('select');
+    select.className = 'wellness-select';
+    select.title = `Sleep, ${MONTHS[state.month]} ${slot.day}`;
+
+    const emptyOpt = new Option('—', '');
+    select.append(emptyOpt);
+    for (let h = 1; h <= 14; h += 1) {
+      select.append(new Option(String(h), String(h)));
+    }
+    select.value = String(value);
+
+    const canInteract = isCurrentMonth && slot.day === todayDay;
+    if (isFuture || !canInteract) {
+      select.disabled = true;
+    } else {
+      select.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (val === '') {
+          if (state.wellness[key]) {
+            delete state.wellness[key].sleep;
+            if (typeof state.wellness[key].mood === 'undefined' || state.wellness[key].mood === '') {
+              delete state.wellness[key];
+            }
+          }
+        } else {
+          if (!state.wellness[key]) {
+            state.wellness[key] = { mood: 3, sleep: Number(val) };
+          } else {
+            state.wellness[key].sleep = Number(val);
+          }
+        }
+        saveState();
+        render();
+      });
+    }
+
+    cellElement.append(select);
+    widget.append(cellElement);
+  });
+
+  // ROW 2: Mood
+  slots.forEach((slot, index) => {
+    if (!slot.day) {
+      const cellElement = cell('', 'grid-cell wellness-cell empty-slot');
+      cellElement.style.gridColumn = String(index + 1);
+      cellElement.style.gridRow = '2';
+      widget.append(cellElement);
+      return;
+    }
+
+    const key = getDateKey(state.year, state.month, slot.day);
+    const value = state.wellness[key]?.mood ?? '';
+    const isDayToday = slot.day && isToday(slot.day);
+
+    const cellElement = cell('', `grid-cell wellness-cell${isDayToday ? ' today' : ''}`);
+    cellElement.style.gridColumn = String(index + 1);
+    cellElement.style.gridRow = '2';
+
+    const select = document.createElement('select');
+    select.className = 'wellness-select';
+    select.title = `Mood, ${MONTHS[state.month]} ${slot.day}`;
+
+    const emptyOpt = new Option('—', '');
+    select.append(emptyOpt);
+    for (let m = 1; m <= 5; m += 1) {
+      select.append(new Option(String(m), String(m)));
+    }
+    select.value = String(value);
+
+    const canInteract = isCurrentMonth && slot.day === todayDay;
+    if (isFuture || !canInteract) {
+      select.disabled = true;
+    } else {
+      select.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (val === '') {
+          if (state.wellness[key]) {
+            delete state.wellness[key].mood;
+            if (typeof state.wellness[key].sleep === 'undefined' || state.wellness[key].sleep === '') {
+              delete state.wellness[key];
+            }
+          }
+        } else {
+          if (!state.wellness[key]) {
+            state.wellness[key] = { mood: Number(val), sleep: 8 };
+          } else {
+            state.wellness[key].mood = Number(val);
+          }
+        }
+        saveState();
+        render();
+      });
+    }
+
+    cellElement.append(select);
+    widget.append(cellElement);
+  });
 }
 
 function linePath(points) {
