@@ -822,3 +822,38 @@ loadState().then(() => {
   bindSettingsEvents();
   render();
 });
+
+function copyToClipboard(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    const originalText = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => {
+      btn.textContent = originalText;
+    }, 1500);
+  });
+}
+
+async function payWithMetaMask() {
+  if (typeof window.ethereum !== 'undefined') {
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const from = accounts[0];
+      const to = '0x20E8D5f0BeA0fdffF470a6DBb89013Ff9Fd51933';
+      const amountHex = '0x11c37937e08000'; // 0.005 ETH
+      const transactionParameters = {
+        to: to,
+        from: from,
+        value: amountHex
+      };
+      await window.ethereum.request({
+        method: 'eth_sendTransaction',
+        params: [transactionParameters],
+      });
+    } catch (err) {
+      console.error(err);
+      alert('Transaction failed or was cancelled.');
+    }
+  } else {
+    alert('MetaMask is not installed. Please install MetaMask to tip directly!');
+  }
+}
