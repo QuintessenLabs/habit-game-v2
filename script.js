@@ -583,21 +583,69 @@ function renderWellness() {
   }
 
   empty.hidden = moodPoints.length > 0;
-  if (isFuture) {
+  if (isFuture && !showWellness) {
     empty.textContent = 'Wellness logging is locked for future months.';
     empty.hidden = false;
   } else {
     empty.textContent = 'Log mood and sleep to build this chart.';
   }
 
-  const moodDots = moodPoints.map(([x, y]) => `<circle class="trend-dot mood" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="5"></circle>`).join('');
-  const sleepDots = sleepPoints.map(([x, y]) => `<circle class="trend-dot sleep" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="5"></circle>`).join('');
+  if (moodPoints.length === 0) {
+    svg.innerHTML = '';
+    return;
+  }
+
+  // Generate smooth bezier curves and area paths
+  const sleepLine = bezierLinePath(sleepPoints);
+  const moodLine = bezierLinePath(moodPoints);
+  const sleepArea = bezierAreaPath(sleepPoints);
+  const moodArea = bezierAreaPath(moodPoints);
+
   svg.innerHTML = `
-    <path class="trend-line sleep" d="${linePath(sleepPoints)}"></path>
-    <path class="trend-line mood" d="${linePath(moodPoints)}"></path>
-    ${sleepDots}
-    ${moodDots}
+    <defs>
+      <linearGradient id="mood-gradient" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--green)" stop-opacity="0.28"></stop>
+        <stop offset="100%" stop-color="var(--green)" stop-opacity="0.00"></stop>
+      </linearGradient>
+      <linearGradient id="sleep-gradient" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#59606a" stop-opacity="0.22"></stop>
+        <stop offset="100%" stop-color="#59606a" stop-opacity="0.00"></stop>
+      </linearGradient>
+    </defs>
+    
+    <!-- Shaded Areas -->
+    ${sleepArea ? `<path class="trend-area sleep" d="${sleepArea}" fill="url(#sleep-gradient)" style="pointer-events: none;"></path>` : ''}
+    ${moodArea ? `<path class="trend-area mood" d="${moodArea}" fill="url(#mood-gradient)" style="pointer-events: none;"></path>` : ''}
+    
+    <!-- Lines -->
+    <path class="trend-line sleep" d="${sleepLine}" fill="none" stroke-linejoin="round" stroke-linecap="round"></path>
+    <path class="trend-line mood" d="${moodLine}" fill="none" stroke-linejoin="round" stroke-linecap="round"></path>
   `;
+}
+
+function bezierLinePath(points) {
+  if (points.length === 0) return '';
+  if (points.length === 1) return `M ${points[0][0].toFixed(2)} ${points[0][1].toFixed(2)}`;
+  
+  let d = `M ${points[0][0].toFixed(2)} ${points[0][1].toFixed(2)}`;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const [x0, y0] = points[i];
+    const [x1, y1] = points[i + 1];
+    const cp1x = x0 + (x1 - x0) / 3;
+    const cp1y = y0;
+    const cp2x = x1 - (x1 - x0) / 3;
+    const cp2y = y1;
+    d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  return d;
+}
+
+function bezierAreaPath(points) {
+  if (points.length < 2) return '';
+  const line = bezierLinePath(points);
+  const firstX = points[0][0];
+  const lastX = points[points.length - 1][0];
+  return `${line} L ${lastX.toFixed(2)} 150 L ${firstX.toFixed(2)} 150 Z`;
 }
 
 function renderWellnessInput() {

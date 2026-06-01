@@ -960,7 +960,7 @@ body::-webkit-scrollbar-corner {
 
 .trend-line {
   fill: none;
-  stroke-width: 4;
+  stroke-width: 3;
   vector-effect: non-scaling-stroke;
 }
 
