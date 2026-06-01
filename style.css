@@ -66,7 +66,7 @@ button {
 
 .left-rail {
   display: grid;
-  grid-template-rows: 72px 154px minmax(0, 1fr);
+  grid-template-rows: 72px 84px minmax(0, 1fr);
   align-content: start;
   gap: 8px;
 }
@@ -135,7 +135,7 @@ button {
   grid-template-columns: 70px 1fr;
   align-items: center;
   border-bottom: 1px solid var(--soft-grid);
-  min-height: 36px;
+  min-height: 30px;
   font-weight: 700;
   font-size: 11px;
 }
@@ -145,7 +145,7 @@ button {
 }
 
 .calendar-settings select {
-  height: 28px;
+  height: 24px;
   border: 0;
   border-left: 1px solid var(--soft-grid);
   background: #eee9df;
@@ -182,18 +182,6 @@ button {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 164px 474px minmax(150px, 1fr);
   gap: 8px;
-}
-
-.toolbar-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.sidebar-actions {
-  justify-content: center;
-  align-items: center;
-  min-height: 35px;
-  border-bottom: 1px solid var(--soft-grid);
 }
 
 .icon-button {
@@ -430,8 +418,17 @@ button {
 
 .grid-cell.header.big-habit {
   font-size: 14px;
-  align-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   line-height: 1;
+}
+
+.habit-add-button {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
 }
 
 .grid-cell.habit-name {

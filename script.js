@@ -245,8 +245,19 @@ function renderCalendar() {
   calendarTable.innerHTML = '';
   analysisTable.innerHTML = '';
 
-  const habitHeader = cell('My Habits', 'grid-cell header big-habit');
+  const habitHeader = cell('', 'grid-cell header big-habit');
   habitHeader.style.gridRow = '1 / span 3';
+  const habitHeaderLabel = document.createElement('span');
+  habitHeaderLabel.textContent = 'My Habits';
+  const addHabitButton = document.createElement('button');
+  addHabitButton.className = 'icon-button habit-add-button';
+  addHabitButton.id = 'add-habit-btn';
+  addHabitButton.type = 'button';
+  addHabitButton.title = 'Add habit';
+  addHabitButton.setAttribute('aria-label', 'Add habit');
+  addHabitButton.textContent = '+';
+  addHabitButton.addEventListener('click', openHabitModal);
+  habitHeader.append(habitHeaderLabel, addHabitButton);
   habitTable.append(habitHeader);
 
   for (let week = 0; week < weekCount; week += 1) {
@@ -472,10 +483,6 @@ function bindEvents() {
 
   $('[data-close-settings]').addEventListener('click', () => {
     $('#settings-modal').hidden = true;
-  });
-
-  $('#add-habit-btn').addEventListener('click', () => {
-    openHabitModal();
   });
 
   document.querySelectorAll('[data-close-habit]').forEach((button) => {
