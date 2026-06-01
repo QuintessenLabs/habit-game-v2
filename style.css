@@ -716,6 +716,17 @@ body::-webkit-scrollbar-corner {
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: left;
+  cursor: grab;
+}
+
+.grid-cell.habit-name.dragging {
+  opacity: 0.58;
+  cursor: grabbing;
+}
+
+.grid-cell.habit-name.drag-over {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
 }
 
 .habit-label {
@@ -740,8 +751,7 @@ body::-webkit-scrollbar-corner {
   flex: 0 0 auto;
 }
 
-.habit-delete-button,
-.habit-move-button {
+.habit-delete-button {
   display: grid;
   place-items: center;
   width: 15px;
@@ -753,11 +763,6 @@ body::-webkit-scrollbar-corner {
   font-size: 10px;
   font-weight: 900;
   line-height: 1;
-}
-
-.habit-move-button:disabled {
-  opacity: 0.32;
-  cursor: default;
 }
 
 .checkbox-cell {

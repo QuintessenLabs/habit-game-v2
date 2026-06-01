@@ -407,6 +407,30 @@ function renderCalendar() {
     const row = habitIndex + 4;
     const habitName = cell('', 'grid-cell habit-name');
     habitName.style.gridRow = String(row);
+    habitName.draggable = true;
+    habitName.dataset.habitId = habit.id;
+    habitName.title = 'Drag to reorder';
+    habitName.addEventListener('dragstart', (event) => {
+      event.dataTransfer.setData('text/plain', habit.id);
+      event.dataTransfer.effectAllowed = 'move';
+      habitName.classList.add('dragging');
+    });
+    habitName.addEventListener('dragend', () => {
+      habitName.classList.remove('dragging');
+    });
+    habitName.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      habitName.classList.add('drag-over');
+    });
+    habitName.addEventListener('dragleave', () => {
+      habitName.classList.remove('drag-over');
+    });
+    habitName.addEventListener('drop', (event) => {
+      event.preventDefault();
+      habitName.classList.remove('drag-over');
+      reorderHabit(event.dataTransfer.getData('text/plain'), habit.id);
+    });
     const label = document.createElement('button');
     label.className = 'habit-label';
     label.type = 'button';
@@ -418,10 +442,6 @@ function renderCalendar() {
     });
     const controls = document.createElement('span');
     controls.className = 'habit-row-controls';
-    const upButton = habitRowButton('↑', `Move ${habit.name} up`, () => moveHabit(habit.id, -1));
-    const downButton = habitRowButton('↓', `Move ${habit.name} down`, () => moveHabit(habit.id, 1));
-    upButton.disabled = habitIndex === 0;
-    downButton.disabled = habitIndex === state.habits.length - 1;
     const deleteButton = document.createElement('button');
     deleteButton.className = 'habit-delete-button';
     deleteButton.type = 'button';
@@ -431,7 +451,7 @@ function renderCalendar() {
     deleteButton.addEventListener('click', () => {
       removeHabit(habit.id);
     });
-    controls.append(upButton, downButton, deleteButton);
+    controls.append(deleteButton);
     habitName.append(label, controls);
     habitTable.append(habitName);
 
@@ -505,17 +525,6 @@ function renderCalendar() {
   syncTrackerScroll(habitTable, calendarTable, analysisTable);
 }
 
-function habitRowButton(text, title, handler) {
-  const button = document.createElement('button');
-  button.className = 'habit-move-button';
-  button.type = 'button';
-  button.title = title;
-  button.setAttribute('aria-label', title);
-  button.textContent = text;
-  button.addEventListener('click', handler);
-  return button;
-}
-
 function updateLayoutHeights() {
   const dashboard = document.querySelector('.dashboard-grid');
   if (!dashboard) return;
@@ -555,12 +564,13 @@ function removeHabit(habitId) {
   render();
 }
 
-function moveHabit(habitId, direction) {
-  const index = state.habits.findIndex((habit) => habit.id === habitId);
-  const nextIndex = index + direction;
-  if (index < 0 || nextIndex < 0 || nextIndex >= state.habits.length) return;
-  const [habit] = state.habits.splice(index, 1);
-  state.habits.splice(nextIndex, 0, habit);
+function reorderHabit(sourceHabitId, targetHabitId) {
+  if (!sourceHabitId || !targetHabitId || sourceHabitId === targetHabitId) return;
+  const sourceIndex = state.habits.findIndex((habit) => habit.id === sourceHabitId);
+  const targetIndex = state.habits.findIndex((habit) => habit.id === targetHabitId);
+  if (sourceIndex < 0 || targetIndex < 0) return;
+  const [habit] = state.habits.splice(sourceIndex, 1);
+  state.habits.splice(targetIndex, 0, habit);
   selectedHabitId = habit.id;
   saveState();
   render();
