@@ -65,7 +65,7 @@ button {
 
 .left-rail {
   display: grid;
-  grid-template-rows: 72px 118px;
+  grid-template-rows: 72px 118px minmax(0, 1fr);
   align-content: start;
   gap: 8px;
 }
@@ -378,7 +378,7 @@ button {
 .tracker-section {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 170px minmax(0, 1fr) 240px;
+  grid-template-columns: minmax(0, 1fr) 240px;
   gap: 6px;
   min-width: 0;
   overflow: hidden;
