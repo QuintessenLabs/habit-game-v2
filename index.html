@@ -81,40 +81,52 @@
           </div>
         </section>
 
-        <section class="support-card">
-          <h2>Support Development</h2>
+        <section class="support-card crypto-widget">
+          <div class="crypto-header">
+            <svg viewBox="0 0 100 100" width="22" height="22" class="metafox-logo" style="display: block;">
+              <polygon points="50,15 25,35 30,55 50,70 70,55 75,35" fill="url(#grad-fox-bg)" />
+              <polygon points="25,35 15,10 38,25" fill="#e2761b" />
+              <polygon points="75,35 85,10 62,25" fill="#e2761b" />
+              <polygon points="25,35 38,25 30,55" fill="#e4761b" />
+              <polygon points="75,35 62,25 70,55" fill="#e4761b" />
+              <polygon points="25,35 30,55 50,60" fill="#f6851b" />
+              <polygon points="75,35 70,55 50,60" fill="#f6851b" />
+              <polygon points="15,10 25,35 12,45" fill="#e2761b" />
+              <polygon points="85,10 75,35 88,45" fill="#e2761b" />
+              <polygon points="30,55 12,45 32,70" fill="#e4761b" />
+              <polygon points="70,55 88,45 68,70" fill="#e4761b" />
+              <polygon points="30,55 50,60 50,85 32,70" fill="#e2761b" />
+              <polygon points="70,55 50,60 50,85 68,70" fill="#e2761b" />
+              <polygon points="50,75 42,85 50,90" fill="#2b2b2b" />
+              <polygon points="50,75 58,85 50,90" fill="#2b2b2b" />
+              <polygon points="32,52 45,52 42,57 32,57" fill="#2b2b2b" />
+              <polygon points="68,52 55,52 58,57 68,57" fill="#2b2b2b" />
+              <polygon points="35,53 42,53 41,55 36,55" fill="#00FFA3" />
+              <polygon points="65,53 58,53 59,55 64,55" fill="#00FFA3" />
+              <defs>
+                <linearGradient id="grad-fox-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f6851b" />
+                  <stop offset="100%" stop-color="#e2761b" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span class="crypto-title">METAMASK TIP JAR</span>
+          </div>
           <div class="support-content">
-            <div class="support-row">
-              <div class="support-icon">
-                <svg viewBox="0 0 784 1277" width="12" height="20" style="display: block;">
-                  <path fill="#343434" d="M392 0L383 30v851l9 9 392-231z"/>
-                  <path fill="#8C8C8C" d="M392 0L0 659l392 231V472z"/>
-                  <path fill="#3C3C3C" d="M392 890l-4 5v371l4 11 392-553z"/>
-                  <path fill="#8C8C8C" d="M392 1277V890L0 728z"/>
-                  <path fill="#141414" d="M392 820l392-231-392-178z"/>
-                  <path fill="#393939" d="M0 589l392 231V411z"/>
-                </svg>
-              </div>
+            <div class="support-row eth-theme">
               <div class="support-details">
-                <div class="support-label">Ethereum / MetaMask</div>
+                <div class="support-label">ETH Address</div>
                 <div class="support-address" title="0x20E8D5f0BeA0fdffF470a6DBb89013Ff9Fd51933">0x20E8D5f0BeA0fdffF470a6DBb89013Ff9Fd51933</div>
               </div>
               <div class="support-actions">
                 <button class="support-btn" onclick="copyToClipboard('0x20E8D5f0BeA0fdffF470a6DBb89013Ff9Fd51933', this)">Copy</button>
-                <button class="support-btn meta-pay" onclick="payWithMetaMask()">Tip</button>
+                <button class="support-btn meta-pay" onclick="payWithMetaMask()">Tip ETH</button>
               </div>
             </div>
 
-            <div class="support-row">
-              <div class="support-icon">
-                <svg viewBox="0 0 397 311" width="16" height="12" style="display: block;">
-                  <path fill="#9945FF" d="M64 0h333L333 60H0z"/>
-                  <path fill="#14F195" d="M333 125H0l64 61h333z"/>
-                  <path fill="#9945FF" d="M64 250h333l-64 61H0z"/>
-                </svg>
-              </div>
+            <div class="support-row sol-theme">
               <div class="support-details">
-                <div class="support-label">Solana</div>
+                <div class="support-label">SOL Address</div>
                 <div class="support-address" title="4guoDVFaQc5qJQ8geLhCgUCJxdvWqmGXFAA6Ed26wXk8">4guoDVFaQc5qJQ8geLhCgUCJxdvWqmGXFAA6Ed26wXk8</div>
               </div>
               <div class="support-actions">

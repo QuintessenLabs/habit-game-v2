@@ -669,33 +669,52 @@ body::-webkit-scrollbar-corner {
   overflow: hidden;
 }
 
-.support-card {
-  background: var(--paper);
-  border: 1px solid var(--soft-grid);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+.support-card.crypto-widget {
+  background: linear-gradient(135deg, #161e22 0%, #0d1215 100%);
+  border: 1px solid #f6851b;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(246, 133, 27, 0.12);
   display: grid;
-  grid-template-rows: 24px 1fr;
+  grid-template-rows: 32px 1fr;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-.support-card h2 {
+.crypto-header {
   margin: 0;
-  background: var(--ink);
+  background: linear-gradient(90deg, #f6851b 0%, #e2761b 100%);
   color: #fff;
-  min-height: 24px;
-  display: grid;
-  place-items: center;
-  border-bottom: 1px solid var(--paper-3);
-  font-size: 13px;
-  letter-spacing: 0.2px;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.metafox-logo {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+  animation: metafox-float 3s ease-in-out infinite;
+}
+
+@keyframes metafox-float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+  100% { transform: translateY(0px); }
+}
+
+.crypto-title {
+  font-family: "Orbitron", sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .support-content {
   padding: 6px 10px;
   display: grid;
-  gap: 4px;
+  gap: 5px;
   align-content: center;
   font-size: 10px;
   min-height: 0;
@@ -710,12 +729,31 @@ body::-webkit-scrollbar-corner {
   border: 1px solid #e3decb;
   border-radius: 4px;
   min-width: 0; /* flex shrink safety */
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
 }
 
 .support-row:hover {
   transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(7, 23, 29, 0.06);
+}
+
+.support-row.eth-theme {
+  background: rgba(246, 133, 27, 0.05);
+  border: 1px solid rgba(246, 133, 27, 0.25);
+}
+
+.support-row.sol-theme {
+  background: rgba(153, 69, 255, 0.05);
+  border: 1px solid rgba(153, 69, 255, 0.25);
+}
+
+.support-row.eth-theme:hover {
+  border-color: rgba(246, 133, 27, 0.5);
+  background: rgba(246, 133, 27, 0.09);
+}
+
+.support-row.sol-theme:hover {
+  border-color: rgba(153, 69, 255, 0.5);
+  background: rgba(153, 69, 255, 0.09);
 }
 
 .support-icon {
@@ -736,8 +774,15 @@ body::-webkit-scrollbar-corner {
   font-weight: 800;
   text-transform: uppercase;
   font-size: 8px;
-  color: var(--muted);
   margin-bottom: 1px;
+}
+
+.support-row.eth-theme .support-label {
+  color: #ff9f43;
+}
+
+.support-row.sol-theme .support-label {
+  color: #a29bfe;
 }
 
 .support-address {
@@ -748,7 +793,7 @@ body::-webkit-scrollbar-corner {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--ink);
+  color: #e2e8f0;
 }
 
 .support-actions {
@@ -758,35 +803,38 @@ body::-webkit-scrollbar-corner {
 }
 
 .support-btn {
-  border: 1px solid var(--ink);
-  background: transparent;
-  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
   font-size: 8px;
   font-weight: 800;
-  padding: 0 5px;
+  padding: 0 6px;
   height: 18px;
   border-radius: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
-  transition: background 0.15s, color 0.15s;
+  transition: all 0.15s;
 }
 
 .support-btn:hover {
-  background: var(--ink);
-  color: #fff;
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #f8fafc;
 }
 
 .support-btn.meta-pay {
   background: #f6851b;
   border-color: #f6851b;
   color: #fff;
+  box-shadow: 0 2px 6px rgba(246, 133, 27, 0.25);
 }
 
 .support-btn.meta-pay:hover {
-  background: #e27613;
-  border-color: #e27613;
+  background: #ff9f43;
+  border-color: #ff9f43;
+  box-shadow: 0 4px 10px rgba(246, 133, 27, 0.45);
 }
 
 .resize-grip {
