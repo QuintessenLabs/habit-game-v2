@@ -857,3 +857,108 @@ async function payWithMetaMask() {
     alert('MetaMask is not installed. Please install MetaMask to tip directly!');
   }
 }
+
+async function paySolWithMetaMask() {
+  if (typeof window.ethereum !== 'undefined') {
+    try {
+      const snapId = 'npm:@solflare-wallet/solana-snap';
+      
+      // 1. Request Snap installation/permission
+      await window.ethereum.request({
+        method: 'wallet_requestSnaps',
+        params: { [snapId]: {} }
+      });
+      
+      // 2. Retrieve derived public key from Snap
+      let accountResult;
+      try {
+        accountResult = await window.ethereum.request({
+          method: 'wallet_invokeSnap',
+          params: {
+            snapId: snapId,
+            request: { method: 'connect' }
+          }
+        });
+      } catch (e1) {
+        try {
+          accountResult = await window.ethereum.request({
+            method: 'wallet_invokeSnap',
+            params: {
+              snapId: snapId,
+              request: { method: 'getPublicKey' }
+            }
+          });
+        } catch (e2) {
+          throw new Error('Could not connect to Solana Snap. Make sure it is installed and authorized.');
+        }
+      }
+      
+      const userSolAddress = accountResult?.publicKey || accountResult;
+      if (!userSolAddress || typeof userSolAddress !== 'string') {
+        throw new Error('Failed to retrieve derived Solana address.');
+      }
+      
+      // 3. Dynamically load @solana/web3.js to build the transaction
+      if (typeof window.solanaWeb3 === 'undefined') {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://unpkg.com/@solana/web3.js@1.91.8/lib/index.iife.js';
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+      
+      const solanaWeb3 = window.solanaWeb3;
+      const connection = new solanaWeb3.Connection("https://api.mainnet-beta.solana.com", "confirmed");
+      
+      // 4. Build a standard Solana transfer transaction
+      const fromPubkey = new solanaWeb3.PublicKey(userSolAddress);
+      const toPubkey = new solanaWeb3.PublicKey("4guoDVFaQc5qJQ8geLhCgUCJxdvWqmGXFAA6Ed26wXk8");
+      
+      const { blockhash } = await connection.getLatestBlockhash("confirmed");
+      
+      const transaction = new solanaWeb3.Transaction({
+        feePayer: fromPubkey,
+        recentBlockhash: blockhash
+      }).add(
+        solanaWeb3.SystemProgram.transfer({
+          fromPubkey: fromPubkey,
+          toPubkey: toPubkey,
+          lamports: 10000000 // 0.01 SOL (approx $1.50)
+        })
+      );
+      
+      // Serialize transaction to base64
+      const serializedTx = transaction.serialize({ requireAllSignatures: false }).toString('base64');
+      
+      // 5. Invoke the Snap to sign the transaction
+      const signResult = await window.ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: snapId,
+          request: {
+            method: 'signTransaction',
+            params: { transaction: serializedTx }
+          }
+        }
+      });
+      
+      const signedSerializedTx = signResult?.transaction || signResult;
+      if (!signedSerializedTx) {
+        throw new Error('Failed to sign transaction.');
+      }
+      
+      // 6. Broadcast transaction to Solana blockchain
+      const txBytes = Uint8Array.from(atob(signedSerializedTx), c => c.charCodeAt(0));
+      const txid = await connection.sendRawTransaction(txBytes, { skipPreflight: false });
+      
+      alert(`Tip sent successfully!\nTransaction ID: ${txid}`);
+    } catch (err) {
+      console.error(err);
+      alert(`Solana Tip failed: ${err.message || err}`);
+    }
+  } else {
+    alert('MetaMask is not installed. Please install MetaMask to tip directly!');
+  }
+}
