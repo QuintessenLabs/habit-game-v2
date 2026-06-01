@@ -877,17 +877,22 @@ body::-webkit-scrollbar-corner {
   text-transform: uppercase;
 }
 
+.modal.habit-modal {
+  width: min(400px, 100%);
+}
+
 .habit-editor input {
   min-height: 40px;
   border: 1px solid var(--grid);
   background: #fffaf0;
   padding: 0 10px;
+  width: 100%;
 }
 
 .emoji-picker {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   gap: 6px;
 }
 
