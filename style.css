@@ -33,7 +33,7 @@ body {
   background: #cfc8bb;
   color: var(--text);
   font-family: "Orbitron", "Arial Narrow", "Aptos Narrow", sans-serif;
-  overflow: hidden;
+  overflow: auto;
 }
 
 button,
@@ -50,7 +50,7 @@ button {
   display: grid;
   grid-template-columns: 180px minmax(960px, 1fr);
   width: 100vw;
-  height: 100vh;
+  min-height: 100vh;
   padding: 10px;
   gap: 8px;
   background:
@@ -180,8 +180,9 @@ button {
 .dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 164px 474px minmax(150px, 1fr);
+  grid-template-rows: 164px auto auto;
   gap: 8px;
+  align-content: start;
 }
 
 .icon-button {
@@ -353,10 +354,11 @@ button {
   grid-template-columns: minmax(0, 1fr) var(--side-stats);
   gap: 6px;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   background: transparent;
   border: 0;
   box-shadow: none;
+  align-items: start;
 }
 
 .habit-stack {
@@ -383,7 +385,7 @@ button {
 }
 
 .calendar-table {
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: hidden;
 }
 
@@ -416,6 +418,10 @@ button {
   color: #fff;
 }
 
+.grid-cell.analysis-title {
+  font-size: 15px;
+}
+
 .grid-cell.header.big-habit {
   font-size: 14px;
   display: flex;
@@ -432,7 +438,10 @@ button {
 }
 
 .grid-cell.habit-name {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 4px;
   padding: 0 6px;
   background: var(--ink-2);
   color: #fff;
@@ -442,6 +451,26 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: center;
+}
+
+.habit-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.habit-delete-button {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  background: transparent;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
 }
 
 .checkbox-cell {
@@ -501,10 +530,12 @@ button {
 }
 
 .wellness-section {
-  grid-column: 1 / -1;
+  grid-column: 1 / 2;
   display: grid;
   grid-template-rows: 24px 1fr 22px;
   min-width: 0;
+  width: calc(100% - var(--side-stats) - 6px);
+  min-height: 150px;
 }
 
 .wellness-chart {
@@ -684,6 +715,21 @@ button {
   border: 1px solid var(--grid);
   background: #fffaf0;
   padding: 0 10px;
+}
+
+.emoji-picker {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+}
+
+.habit-editor .emoji-choice {
+  min-height: 34px;
+  border: 1px solid var(--grid);
+  background: #fffaf0;
+  color: var(--text);
+  font-size: 17px;
 }
 
 .habit-form-actions {

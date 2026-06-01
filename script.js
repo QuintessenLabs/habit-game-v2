@@ -5,6 +5,7 @@ const MONTHS = [
 ];
 const DAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const DAYS_PER_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const EMOJI_CHOICES = ['⏰', '💪', '📖', '📋', '🔥', '🍾', '🌿', '✍️', '🚿', '👟', '🗓️', '🧠', '💧', '🥗', '🧘', '🎯', '💻', '🛏️', '☀️', '🌙', '🎨', '🎵', '📚', '✅'];
 
 let state = buildDemoState();
 let selectedHabitId = state.habits[0]?.id || null;
@@ -235,7 +236,7 @@ function renderCalendar() {
   const analysisTable = $('#analysis-table');
   const days = getActiveDays();
   const { slots, weekCount } = getMonthCalendar(state.year, state.month);
-  const calendarTemplate = `repeat(${slots.length}, var(--tracker-row))`;
+  const calendarTemplate = `repeat(${slots.length}, minmax(var(--tracker-row), 1fr))`;
 
   habitTable.style.gridTemplateColumns = '1fr';
   calendarTable.style.gridTemplateColumns = calendarTemplate;
@@ -295,8 +296,21 @@ function renderCalendar() {
 
   state.habits.forEach((habit, habitIndex) => {
     const row = habitIndex + 4;
-    const habitName = cell(`${habit.name} ${habit.icon || ''}`, 'grid-cell habit-name');
+    const habitName = cell('', 'grid-cell habit-name');
     habitName.style.gridRow = String(row);
+    const label = document.createElement('span');
+    label.className = 'habit-label';
+    label.textContent = `${habit.name} ${habit.icon || ''}`;
+    const deleteButton = document.createElement('button');
+    deleteButton.className = 'habit-delete-button';
+    deleteButton.type = 'button';
+    deleteButton.title = `Remove ${habit.name}`;
+    deleteButton.setAttribute('aria-label', `Remove ${habit.name}`);
+    deleteButton.textContent = '×';
+    deleteButton.addEventListener('click', () => {
+      removeHabit(habit.id);
+    });
+    habitName.append(label, deleteButton);
     habitTable.append(habitName);
 
     slots.forEach((slot, slotIndex) => {
@@ -353,6 +367,13 @@ function renderCalendar() {
     percentCell.style.gridRow = String(row);
     analysisTable.append(percentCell);
   });
+}
+
+function removeHabit(habitId) {
+  state.habits = state.habits.filter((habit) => habit.id !== habitId);
+  if (selectedHabitId === habitId) selectedHabitId = state.habits[0]?.id || null;
+  saveState();
+  render();
 }
 
 function getMonthCalendar(year, month) {
@@ -461,6 +482,8 @@ function setSettingsNote(text) {
 }
 
 function bindEvents() {
+  renderEmojiPicker();
+
   $('#year-select').addEventListener('change', (event) => {
     state.year = Number(event.target.value);
     state.wellness = normalizeWellness(state.wellness, state.year, state.month);
@@ -500,10 +523,26 @@ function bindEvents() {
   });
 }
 
+function renderEmojiPicker() {
+  const picker = $('#emoji-picker');
+  picker.innerHTML = '';
+  EMOJI_CHOICES.forEach((emoji) => {
+    const button = document.createElement('button');
+    button.className = 'emoji-choice';
+    button.type = 'button';
+    button.textContent = emoji;
+    button.title = emoji;
+    button.addEventListener('click', () => {
+      $('#habit-icon-input').value = emoji;
+    });
+    picker.append(button);
+  });
+}
+
 function openHabitModal() {
   $('#habit-modal').hidden = false;
   $('#habit-name-input').value = '';
-  $('#habit-icon-input').value = '';
+  $('#habit-icon-input').value = EMOJI_CHOICES[0];
   $('#habit-note').textContent = 'New habits start unchecked for every day in the selected month.';
   setTimeout(() => {
     $('#habit-name-input').focus();
