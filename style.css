@@ -320,6 +320,28 @@ button {
   left: 10px;
 }
 
+.theme-icon-svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+/* By default (light mode), show the moon, hide the sun */
+.logo-theme .sun-icon {
+  display: none;
+}
+.logo-theme .moon-icon {
+  display: block;
+}
+
+/* In dark mode, show the sun, hide the moon */
+body.dark-mode .logo-theme .sun-icon {
+  display: block;
+}
+body.dark-mode .logo-theme .moon-icon {
+  display: none;
+}
+
 .chart-row {
   grid-column: 1 / -1;
   display: grid;

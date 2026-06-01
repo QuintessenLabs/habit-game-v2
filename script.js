@@ -879,7 +879,6 @@ function bindEvents() {
     document.body.classList.toggle('dark-mode');
     const isDark = document.body.classList.contains('dark-mode');
     localStorage.setItem('habitGameV2Theme', isDark ? 'dark' : 'light');
-    $('#theme-toggle-btn').textContent = isDark ? '☀️' : '🌙';
   });
 }
 
@@ -1066,13 +1065,10 @@ function bindSettingsEvents() {
 
 function initTheme() {
   const savedTheme = localStorage.getItem('habitGameV2Theme');
-  const btn = $('#theme-toggle-btn');
   if (savedTheme === 'dark') {
     document.body.classList.add('dark-mode');
-    if (btn) btn.textContent = '☀️';
   } else {
     document.body.classList.remove('dark-mode');
-    if (btn) btn.textContent = '🌙';
   }
 }
 
