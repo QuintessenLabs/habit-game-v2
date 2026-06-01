@@ -604,12 +604,12 @@ function renderWellness() {
   svg.innerHTML = `
     <defs>
       <linearGradient id="mood-gradient" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="var(--green)" stop-opacity="0.28"></stop>
+        <stop offset="0%" stop-color="var(--green)" stop-opacity="var(--trend-mood-opacity)"></stop>
         <stop offset="100%" stop-color="var(--green)" stop-opacity="0.00"></stop>
       </linearGradient>
       <linearGradient id="sleep-gradient" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#59606a" stop-opacity="0.22"></stop>
-        <stop offset="100%" stop-color="#59606a" stop-opacity="0.00"></stop>
+        <stop offset="0%" stop-color="var(--trend-sleep)" stop-opacity="var(--trend-sleep-opacity)"></stop>
+        <stop offset="100%" stop-color="var(--trend-sleep)" stop-opacity="0.00"></stop>
       </linearGradient>
     </defs>
     
@@ -874,6 +874,13 @@ function bindEvents() {
   $('#habit-icon-input').addEventListener('keydown', (event) => {
     if (event.key === 'Escape') $('#habit-modal').hidden = true;
   });
+
+  $('#theme-toggle-btn').addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    localStorage.setItem('habitGameV2Theme', isDark ? 'dark' : 'light');
+    $('#theme-toggle-btn').textContent = isDark ? '☀️' : '🌙';
+  });
 }
 
 function initInvisibleResize() {
@@ -1057,7 +1064,20 @@ function bindSettingsEvents() {
   });
 }
 
+function initTheme() {
+  const savedTheme = localStorage.getItem('habitGameV2Theme');
+  const btn = $('#theme-toggle-btn');
+  if (savedTheme === 'dark') {
+    document.body.classList.add('dark-mode');
+    if (btn) btn.textContent = '☀️';
+  } else {
+    document.body.classList.remove('dark-mode');
+    if (btn) btn.textContent = '🌙';
+  }
+}
+
 loadState().then(() => {
+  initTheme();
   bindEvents();
   bindSettingsEvents();
   initCheatCode();
