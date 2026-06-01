@@ -719,12 +719,29 @@ body::-webkit-scrollbar-corner {
 }
 
 .habit-label {
+  display: block;
   min-width: 0;
+  flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  text-align: center;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
-.habit-delete-button {
+.habit-row-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.habit-delete-button,
+.habit-move-button {
   display: grid;
   place-items: center;
   width: 15px;
@@ -736,6 +753,11 @@ body::-webkit-scrollbar-corner {
   font-size: 10px;
   font-weight: 900;
   line-height: 1;
+}
+
+.habit-move-button:disabled {
+  opacity: 0.32;
+  cursor: default;
 }
 
 .checkbox-cell {

@@ -12,6 +12,7 @@ let selectedHabitId = state.habits[0]?.id || null;
 let syncingTrackerScroll = false;
 let customWellnessHeight = null;
 let isUnlocked = false;
+let editingHabitId = null;
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -406,9 +407,21 @@ function renderCalendar() {
     const row = habitIndex + 4;
     const habitName = cell('', 'grid-cell habit-name');
     habitName.style.gridRow = String(row);
-    const label = document.createElement('span');
+    const label = document.createElement('button');
     label.className = 'habit-label';
+    label.type = 'button';
+    label.title = `Edit ${habit.name}`;
+    label.setAttribute('aria-label', `Edit ${habit.name}`);
     label.textContent = `${habit.name} ${habit.icon || ''}`;
+    label.addEventListener('click', () => {
+      openHabitModal(habit.id);
+    });
+    const controls = document.createElement('span');
+    controls.className = 'habit-row-controls';
+    const upButton = habitRowButton('↑', `Move ${habit.name} up`, () => moveHabit(habit.id, -1));
+    const downButton = habitRowButton('↓', `Move ${habit.name} down`, () => moveHabit(habit.id, 1));
+    upButton.disabled = habitIndex === 0;
+    downButton.disabled = habitIndex === state.habits.length - 1;
     const deleteButton = document.createElement('button');
     deleteButton.className = 'habit-delete-button';
     deleteButton.type = 'button';
@@ -418,7 +431,8 @@ function renderCalendar() {
     deleteButton.addEventListener('click', () => {
       removeHabit(habit.id);
     });
-    habitName.append(label, deleteButton);
+    controls.append(upButton, downButton, deleteButton);
+    habitName.append(label, controls);
     habitTable.append(habitName);
 
     slots.forEach((slot, slotIndex) => {
@@ -491,6 +505,17 @@ function renderCalendar() {
   syncTrackerScroll(habitTable, calendarTable, analysisTable);
 }
 
+function habitRowButton(text, title, handler) {
+  const button = document.createElement('button');
+  button.className = 'habit-move-button';
+  button.type = 'button';
+  button.title = title;
+  button.setAttribute('aria-label', title);
+  button.textContent = text;
+  button.addEventListener('click', handler);
+  return button;
+}
+
 function updateLayoutHeights() {
   const dashboard = document.querySelector('.dashboard-grid');
   if (!dashboard) return;
@@ -526,6 +551,17 @@ function syncTrackerScroll(...tables) {
 function removeHabit(habitId) {
   state.habits = state.habits.filter((habit) => habit.id !== habitId);
   if (selectedHabitId === habitId) selectedHabitId = state.habits[0]?.id || null;
+  saveState();
+  render();
+}
+
+function moveHabit(habitId, direction) {
+  const index = state.habits.findIndex((habit) => habit.id === habitId);
+  const nextIndex = index + direction;
+  if (index < 0 || nextIndex < 0 || nextIndex >= state.habits.length) return;
+  const [habit] = state.habits.splice(index, 1);
+  state.habits.splice(nextIndex, 0, habit);
+  selectedHabitId = habit.id;
   saveState();
   render();
 }
@@ -863,16 +899,23 @@ function bindEvents() {
 
   document.querySelectorAll('[data-close-habit]').forEach((button) => {
     button.addEventListener('click', () => {
+      editingHabitId = null;
       $('#habit-modal').hidden = true;
     });
   });
 
   $('#habit-name-input').addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') $('#habit-modal').hidden = true;
+    if (event.key === 'Escape') {
+      editingHabitId = null;
+      $('#habit-modal').hidden = true;
+    }
   });
 
   $('#habit-icon-input').addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') $('#habit-modal').hidden = true;
+    if (event.key === 'Escape') {
+      editingHabitId = null;
+      $('#habit-modal').hidden = true;
+    }
   });
 
   $('#theme-toggle-btn').addEventListener('click', () => {
@@ -986,11 +1029,15 @@ function renderEmojiPicker() {
   });
 }
 
-function openHabitModal() {
+function openHabitModal(habitId = null) {
+  editingHabitId = habitId;
+  const habit = habitId ? state.habits.find((item) => item.id === habitId) : null;
   $('#habit-modal').hidden = false;
-  $('#habit-name-input').value = '';
-  $('#habit-icon-input').value = EMOJI_CHOICES[0];
-  $('#habit-note').textContent = 'New habits start unchecked for every day in the selected month.';
+  $('#habit-title').textContent = habit ? 'Edit Habit' : 'New Habit';
+  $('#habit-name-input').value = habit?.name || '';
+  $('#habit-icon-input').value = habit?.icon || EMOJI_CHOICES[0];
+  $('#habit-form button[type="submit"]').textContent = habit ? 'Save Habit' : 'Create Habit';
+  $('#habit-note').textContent = habit ? 'Editing keeps every existing checkmark for this habit.' : 'New habits start unchecked for every day in the selected month.';
   setTimeout(() => {
     $('#habit-name-input').focus();
   }, 0);
@@ -1039,6 +1086,20 @@ function bindSettingsEvents() {
     const iconInput = $('#habit-icon-input');
     const name = nameInput.value.trim();
     if (!name) return;
+
+    if (editingHabitId) {
+      const habit = state.habits.find((item) => item.id === editingHabitId);
+      if (habit) {
+        habit.name = name;
+        habit.icon = iconInput.value.trim() || '□';
+        selectedHabitId = habit.id;
+        saveState();
+        render();
+      }
+      editingHabitId = null;
+      $('#habit-modal').hidden = true;
+      return;
+    }
 
     const completions = {};
     const days = getActiveDays();
