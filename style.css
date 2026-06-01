@@ -99,7 +99,7 @@ button {
 .brand-panel h1 {
   margin: 0;
   font-size: 13px;
-  letter-spacing: 1.2px;
+  letter-spacing: 0.5px;
   line-height: 1;
 }
 
@@ -602,7 +602,30 @@ body::-webkit-scrollbar-corner {
 }
 
 .checkbox-cell.today {
-  background: #e8f0ff;
+  background: #e2ebf5 !important;
+  border-left: 2px solid #b8c4d2;
+  border-right: 2px solid #b8c4d2;
+}
+
+/* Today's weekday and date column header styling */
+.grid-cell.day.today {
+  background: #aab8c8 !important;
+  color: var(--ink) !important;
+  border-left: 2px solid var(--ink);
+  border-right: 2px solid var(--ink);
+  font-weight: 900;
+}
+
+.checkbox-cell button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.checkbox-cell.checked button:disabled {
+  background: #a29c92;
+  border-color: #a29c92;
+  color: #fff;
+  opacity: 0.75;
 }
 
 .progress-track {
@@ -886,38 +909,6 @@ body::-webkit-scrollbar-corner {
 .settings-note {
   margin: 0;
   padding: 0 14px 14px;
-}
-
-/* Weekend Column Indicators */
-.grid-cell.weekday.weekend,
-.grid-cell.date.weekend {
-  background: #041f1e; /* darker forest green for weekend header cells */
-  color: #a3c2c1;
-}
-
-.checkbox-cell.weekend {
-  background: #e8e2d6; /* slightly darker, warmer warm-sand paper color for weekends */
-}
-
-.checkbox-cell.empty-slot.weekend {
-  background: #ded7c9;
-}
-
-.checkbox-cell.weekend.checked button {
-  background: #736d64; /* darker checkmark color for weekend cells */
-  border-color: #736d64;
-}
-
-/* Readonly checkboxes styling for past/future days/months */
-.checkbox-cell.readonly button {
-  opacity: 0.35;
-  cursor: default;
-  border-style: dotted;
-}
-
-.checkbox-cell.readonly.checked button {
-  background: #bbb5aa;
-  border-color: #bbb5aa;
 }
 
 @media (max-width: 1050px) {
