@@ -11,6 +11,7 @@ let state = buildDefaultState();
 let selectedHabitId = state.habits[0]?.id || null;
 let syncingTrackerScroll = false;
 let customWellnessHeight = null;
+let isUnlocked = false;
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -277,10 +278,11 @@ function renderSelectors() {
 
 function renderCharts() {
   const isFuture = isFutureMonth(state.year, state.month);
+  const hideStats = isFuture && !isUnlocked;
   const days = getActiveDays();
   const daily = [];
   for (let day = 1; day <= days; day += 1) {
-    const done = isFuture ? 0 : completedForDay(day);
+    const done = hideStats ? 0 : completedForDay(day);
     daily.push({ label: String(day).padStart(2, '0'), value: percent(done, state.habits.length) });
   }
   renderBars($('#daily-bars'), daily);
@@ -292,14 +294,14 @@ function renderCharts() {
     let goal = 0;
     slots.slice(start, start + 7).forEach((slot) => {
       if (!slot.day) return;
-      done += isFuture ? 0 : completedForDay(slot.day);
+      done += hideStats ? 0 : completedForDay(slot.day);
       goal += state.habits.length;
     });
     weeks.push({ label: `week ${weeks.length + 1}`, value: percent(done, goal) });
   }
   renderBars($('#weekly-bars'), weeks);
 
-  const stats = isFuture ? { goal: 0, completed: 0, left: 0, rate: 0 } : getStats();
+  const stats = hideStats ? { goal: 0, completed: 0, left: 0, rate: 0 } : getStats();
   $('#goal-count').textContent = stats.goal;
   $('#completed-count').textContent = stats.completed;
   $('#left-count').textContent = stats.left;
@@ -439,7 +441,7 @@ function renderCalendar() {
       button.textContent = '✓';
       button.title = `${habit.name}, ${MONTHS[state.month]} ${slot.day}`;
 
-      const canInteract = isCurrentMonth && slot.day === todayDay;
+      const canInteract = isUnlocked || (isCurrentMonth && slot.day === todayDay);
       if (!canInteract) {
         button.disabled = true;
       } else {
@@ -562,20 +564,22 @@ function renderWellness() {
   const svg = $('#wellness-svg');
   const empty = $('#wellness-empty');
   const isFuture = isFutureMonth(state.year, state.month);
-  const days = getActiveDays();
+  const showWellness = !isFuture || isUnlocked;
   const moodPoints = [];
   const sleepPoints = [];
+  const { slots } = getMonthCalendar(state.year, state.month);
 
-  if (!isFuture) {
-    for (let current = 1; current <= days; current += 1) {
-      const key = getDateKey(state.year, state.month, current);
-      if (!state.wellness[key]) continue;
-      const x = ((current - 1) / Math.max(1, days - 1)) * 1000;
+  if (showWellness) {
+    slots.forEach((slot, index) => {
+      if (!slot.day) return;
+      const key = getDateKey(state.year, state.month, slot.day);
+      if (!state.wellness[key]) return;
+      const x = ((index + 0.5) / slots.length) * 1000;
       const moodY = 140 - (state.wellness[key].mood / 5) * 120;
       const sleepY = 140 - (state.wellness[key].sleep / 12) * 120;
       moodPoints.push([x, clamp(moodY, 8, 142)]);
       sleepPoints.push([x, clamp(sleepY, 8, 142)]);
-    }
+    });
   }
 
   empty.hidden = moodPoints.length > 0;
@@ -637,8 +641,8 @@ function renderWellnessInput() {
     }
     select.value = String(value);
 
-    const canInteract = isCurrentMonth && slot.day === todayDay;
-    if (isFuture || !canInteract) {
+    const canInteract = isUnlocked || (isCurrentMonth && slot.day === todayDay);
+    if (!canInteract) {
       select.disabled = true;
     } else {
       select.addEventListener('change', (e) => {
@@ -695,8 +699,8 @@ function renderWellnessInput() {
     }
     select.value = String(value);
 
-    const canInteract = isCurrentMonth && slot.day === todayDay;
-    if (isFuture || !canInteract) {
+    const canInteract = isUnlocked || (isCurrentMonth && slot.day === todayDay);
+    if (!canInteract) {
       select.disabled = true;
     } else {
       select.addEventListener('change', (e) => {
@@ -1008,6 +1012,7 @@ function bindSettingsEvents() {
 loadState().then(() => {
   bindEvents();
   bindSettingsEvents();
+  initCheatCode();
   render();
 });
 
@@ -1149,4 +1154,33 @@ async function paySolWithMetaMask() {
   } else {
     alert('MetaMask is not installed. Please install MetaMask to tip directly!');
   }
+}
+
+function initCheatCode() {
+  let clickCount = 0;
+  let clickTimeout = null;
+  let typedBuffer = '';
+
+  document.body.addEventListener('click', (e) => {
+    if (e.target.closest('button, select, input, .checkbox-cell button, .modal')) return;
+
+    clickCount += 1;
+    clearTimeout(clickTimeout);
+    clickTimeout = setTimeout(() => {
+      clickCount = 0;
+    }, 5000);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key.length === 1) {
+      typedBuffer = (typedBuffer + e.key.toLowerCase()).slice(-6);
+      if (clickCount >= 6 && typedBuffer === 'unlock') {
+        isUnlocked = true;
+        alert('🔑 Admin Override Active: Past and future calendar checkmarks & wellness logs unlocked!');
+        clickCount = 0;
+        typedBuffer = '';
+        render();
+      }
+    }
+  });
 }
