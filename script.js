@@ -236,11 +236,11 @@ function renderCalendar() {
   const analysisTable = $('#analysis-table');
   const days = getActiveDays();
   const { slots, weekCount } = getMonthCalendar(state.year, state.month);
-  const calendarTemplate = `repeat(${slots.length}, 24px)`;
+  const calendarTemplate = `repeat(${slots.length}, 18px)`;
 
   habitTable.style.gridTemplateColumns = '1fr';
   calendarTable.style.gridTemplateColumns = calendarTemplate;
-  analysisTable.style.gridTemplateColumns = '42px 48px 36px 112px 42px';
+  analysisTable.style.gridTemplateColumns = '36px 42px 32px 92px 38px';
 
   habitTable.innerHTML = '';
   calendarTable.innerHTML = '';

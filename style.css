@@ -13,7 +13,7 @@
   --muted: #6f6b63;
   --blue: #1f7aff;
   --danger: #9b1c1c;
-  --tracker-row: 26px;
+  --tracker-row: 27px;
 }
 
 *,
@@ -47,7 +47,7 @@ button {
 
 .sheet-shell {
   display: grid;
-  grid-template-columns: 205px minmax(880px, 1fr);
+  grid-template-columns: 180px minmax(960px, 1fr);
   width: 100vw;
   height: 100vh;
   padding: 10px;
@@ -177,7 +177,7 @@ button {
 .dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 34px 164px minmax(405px, 1fr) 170px;
+  grid-template-rows: 34px 164px minmax(430px, 1fr) 150px;
   gap: 8px;
 }
 
@@ -377,8 +377,8 @@ button {
 .tracker-section {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) 280px;
-  gap: 8px;
+  grid-template-columns: 170px minmax(0, 1fr) 240px;
+  gap: 6px;
   min-width: 0;
   overflow: hidden;
   background: transparent;
@@ -428,7 +428,7 @@ button {
 }
 
 .grid-cell.header.big-habit {
-  font-size: 15px;
+  font-size: 14px;
   align-content: center;
   line-height: 1;
 }
@@ -439,7 +439,7 @@ button {
   background: var(--ink-2);
   color: #fff;
   border-color: #bfc8ca;
-  font-size: 10px;
+  font-size: 9px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -499,7 +499,7 @@ button {
 }
 
 .analysis-progress {
-  padding: 0 5px;
+  padding: 0 4px;
 }
 
 .wellness-section {
