@@ -65,7 +65,7 @@ button {
 
 .left-rail {
   display: grid;
-  grid-template-rows: 72px 118px minmax(0, 1fr);
+  grid-template-rows: 72px 154px minmax(0, 1fr);
   align-content: start;
   gap: 8px;
 }
@@ -178,44 +178,20 @@ button {
 .dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 34px 164px minmax(430px, 1fr) 150px;
+  grid-template-rows: 164px 474px minmax(150px, 1fr);
   gap: 8px;
-}
-
-.sheet-toolbar {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 0;
-  padding: 0 8px;
-  background: #ece7dd;
-  border: 1px solid var(--soft-grid);
-}
-
-.sheet-title {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  min-width: 0;
-}
-
-.sheet-tab {
-  padding: 5px 12px;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.sheet-tab.active {
-  color: var(--blue);
-  border-color: var(--blue);
 }
 
 .toolbar-actions {
   display: flex;
   gap: 6px;
+}
+
+.sidebar-actions {
+  justify-content: center;
+  align-items: center;
+  min-height: 35px;
+  border-bottom: 1px solid var(--soft-grid);
 }
 
 .icon-button {

@@ -175,7 +175,6 @@ function renderSelectors() {
   yearSelect.value = state.year;
   monthSelect.value = state.month;
   $('#sidebar-month').textContent = `- ${MONTHS[state.month]} -`;
-  $('#active-tab-label').textContent = MONTHS[state.month];
 }
 
 function renderCharts() {
