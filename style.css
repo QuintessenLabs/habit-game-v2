@@ -408,7 +408,43 @@ button {
 
 .tracker-logo {
   min-height: 0;
-  height: 126px;
+  height: 100%;
+  padding: 14px 10px;
+}
+
+.logo-email,
+.logo-link {
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  transition: color 0.15s;
+  text-align: center;
+}
+
+.logo-email {
+  color: var(--muted);
+  margin-top: 10px;
+  text-transform: none;
+  font-family: monospace;
+  font-weight: 500;
+}
+
+.logo-email:hover {
+  color: var(--ink);
+}
+
+.logo-link {
+  color: var(--ink);
+  margin-top: 4px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.logo-link:hover {
+  color: var(--muted);
+  border-bottom-color: var(--muted);
 }
 
 .table-widget {
