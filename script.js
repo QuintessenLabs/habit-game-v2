@@ -9,6 +9,7 @@ const EMOJI_CHOICES = ['⏰', '💪', '📖', '📋', '🔥', '🍾', '🌿', '�
 
 let state = buildDemoState();
 let selectedHabitId = state.habits[0]?.id || null;
+let syncingTrackerScroll = false;
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -366,6 +367,23 @@ function renderCalendar() {
     percentCell.style.gridColumn = '5';
     percentCell.style.gridRow = String(row);
     analysisTable.append(percentCell);
+  });
+
+  syncTrackerScroll(habitTable, calendarTable, analysisTable);
+}
+
+function syncTrackerScroll(...tables) {
+  tables.forEach((table) => {
+    table.onscroll = () => {
+      if (syncingTrackerScroll) return;
+      syncingTrackerScroll = true;
+      tables.forEach((otherTable) => {
+        if (otherTable !== table) otherTable.scrollTop = table.scrollTop;
+      });
+      requestAnimationFrame(() => {
+        syncingTrackerScroll = false;
+      });
+    };
   });
 }
 
