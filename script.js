@@ -239,7 +239,7 @@ function renderCalendar() {
 
   habitTable.style.gridTemplateColumns = '1fr';
   calendarTable.style.gridTemplateColumns = calendarTemplate;
-  analysisTable.style.gridTemplateColumns = '36px 42px 32px 92px 38px';
+  analysisTable.style.gridTemplateColumns = '44px 50px 38px 130px 52px';
 
   habitTable.innerHTML = '';
   calendarTable.innerHTML = '';
