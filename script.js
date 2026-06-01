@@ -217,9 +217,11 @@ function renderBars(container, points) {
   container.innerHTML = '';
   const axis = document.createElement('div');
   axis.className = 'y-axis';
-  ['100%', '80%', '60%', '40%', '20%', '0%'].forEach((label) => {
+  const ticks = ['100%', '80%', '60%', '40%', '20%', '0%'];
+  ticks.forEach((label, index) => {
     const tick = document.createElement('span');
     tick.textContent = label;
+    tick.style.top = `${index * 20}%`;
     axis.append(tick);
   });
   const barArea = document.createElement('div');
