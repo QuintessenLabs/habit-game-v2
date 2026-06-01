@@ -10,6 +10,7 @@ const EMOJI_CHOICES = ['⏰', '💪', '📖', '📋', '🔥', '🍾', '🌿', '�
 let state = buildDemoState();
 let selectedHabitId = state.habits[0]?.id || null;
 let syncingTrackerScroll = false;
+let customWellnessHeight = null;
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -161,6 +162,7 @@ function render() {
   renderCharts();
   renderCalendar();
   renderWellness();
+  updateLayoutHeights();
 }
 
 function renderSelectors() {
@@ -241,7 +243,7 @@ function renderCalendar() {
 
   habitTable.style.gridTemplateColumns = '1fr';
   calendarTable.style.gridTemplateColumns = calendarTemplate;
-  analysisTable.style.gridTemplateColumns = '44px 50px 38px 130px 52px';
+  analysisTable.style.gridTemplateColumns = '42px 48px 36px minmax(96px, 1fr) 42px';
 
   habitTable.innerHTML = '';
   calendarTable.innerHTML = '';
@@ -275,7 +277,7 @@ function renderCalendar() {
   analysisTable.append(analysisTitle);
 
   slots.forEach((slot, index) => {
-    const weekday = cell(DAY_NAMES[slot.dayOfWeek], 'grid-cell day');
+    const weekday = cell(DAY_NAMES[slot.dayOfWeek], 'grid-cell day weekday');
     weekday.style.gridColumn = String(index + 1);
     weekday.style.gridRow = '2';
     calendarTable.append(weekday);
@@ -289,7 +291,7 @@ function renderCalendar() {
   });
 
   slots.forEach((slot, index) => {
-    const date = cell(slot.day || '', 'grid-cell day');
+    const date = cell(slot.day || '', 'grid-cell day date');
     date.style.gridColumn = String(index + 1);
     date.style.gridRow = '3';
     calendarTable.append(date);
@@ -370,6 +372,23 @@ function renderCalendar() {
   });
 
   syncTrackerScroll(habitTable, calendarTable, analysisTable);
+}
+
+function updateLayoutHeights() {
+  const dashboard = document.querySelector('.dashboard-grid');
+  if (!dashboard) return;
+  const row = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tracker-row')) || 27;
+  const shellHeight = dashboard.clientHeight;
+  const chartHeight = 164;
+  const gaps = 16;
+  const wellnessMin = customWellnessHeight || 150;
+  const availableForTracker = Math.max(132, shellHeight - chartHeight - gaps - wellnessMin);
+  const contentHeight = ((state.habits.length + 3) * row) + 2;
+  const trackerHeight = Math.max(row * 5, Math.min(contentHeight, availableForTracker));
+  const wellnessHeight = Math.max(wellnessMin, shellHeight - chartHeight - gaps - trackerHeight);
+
+  document.documentElement.style.setProperty('--tracker-area', `${Math.round(trackerHeight)}px`);
+  document.documentElement.style.setProperty('--wellness-area', `${Math.round(wellnessHeight)}px`);
 }
 
 function syncTrackerScroll(...tables) {
@@ -501,6 +520,8 @@ function setSettingsNote(text) {
 
 function bindEvents() {
   renderEmojiPicker();
+  initInvisibleResize();
+  window.addEventListener('resize', updateLayoutHeights);
 
   $('#year-select').addEventListener('change', (event) => {
     state.year = Number(event.target.value);
@@ -539,6 +560,54 @@ function bindEvents() {
   $('#habit-icon-input').addEventListener('keydown', (event) => {
     if (event.key === 'Escape') $('#habit-modal').hidden = true;
   });
+}
+
+function initInvisibleResize() {
+  const widgets = document.querySelectorAll('.chart-card, .kpi-stack, .donut-card, .tracker-section, .wellness-section, .calendar-settings, .tracker-logo');
+  widgets.forEach((widget) => {
+    if (widget.dataset.resizableReady) return;
+    widget.dataset.resizableReady = 'true';
+    ['e', 's'].forEach((direction) => {
+      const grip = document.createElement('span');
+      grip.className = `resize-grip ${direction}`;
+      grip.addEventListener('pointerdown', (event) => beginResize(event, widget, direction));
+      widget.append(grip);
+    });
+  });
+}
+
+function beginResize(event, widget, direction) {
+  event.preventDefault();
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const startWidth = widget.offsetWidth;
+  const startHeight = widget.offsetHeight;
+
+  function move(moveEvent) {
+    if (direction === 'e') {
+      widget.style.width = `${Math.max(110, startWidth + moveEvent.clientX - startX)}px`;
+    }
+    if (direction === 's') {
+      const nextHeight = Math.max(80, startHeight + moveEvent.clientY - startY);
+      if (widget.classList.contains('tracker-section')) {
+        document.documentElement.style.setProperty('--tracker-area', `${nextHeight}px`);
+      } else if (widget.classList.contains('wellness-section')) {
+        customWellnessHeight = nextHeight;
+        document.documentElement.style.setProperty('--wellness-area', `${nextHeight}px`);
+        updateLayoutHeights();
+      } else {
+        widget.style.height = `${nextHeight}px`;
+      }
+    }
+  }
+
+  function end() {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', end);
+  }
+
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end);
 }
 
 function renderEmojiPicker() {

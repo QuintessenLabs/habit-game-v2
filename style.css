@@ -15,6 +15,8 @@
   --danger: #9b1c1c;
   --tracker-row: 27px;
   --side-stats: 314px;
+  --tracker-area: 407px;
+  --wellness-area: 150px;
 }
 
 *,
@@ -115,6 +117,7 @@ button {
   background: var(--paper);
   border: 1px solid var(--soft-grid);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  position: relative;
 }
 
 .calendar-settings h2,
@@ -180,7 +183,7 @@ button {
 .dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 164px minmax(0, 1fr) 150px;
+  grid-template-rows: 164px var(--tracker-area) minmax(var(--wellness-area), 1fr);
   gap: 8px;
 }
 
@@ -363,7 +366,7 @@ button {
 
 .habit-stack {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 126px;
+  grid-template-rows: var(--tracker-area) minmax(126px, 1fr);
   gap: 6px;
   min-width: 0;
   min-height: 0;
@@ -388,9 +391,46 @@ button {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
 }
 
+.table-widget,
+.modal,
+body {
+  scrollbar-color: rgba(6, 44, 43, 0.62) rgba(216, 208, 192, 0.7);
+  scrollbar-width: thin;
+}
+
+.table-widget::-webkit-scrollbar,
+.modal::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.table-widget::-webkit-scrollbar-track,
+.modal::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: rgba(216, 208, 192, 0.7);
+}
+
+.table-widget::-webkit-scrollbar-thumb,
+.modal::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background: var(--ink);
+  border: 2px solid rgba(244, 240, 231, 0.9);
+}
+
+.table-widget::-webkit-scrollbar-corner,
+.modal::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 .calendar-table {
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+.analysis-table {
+  overflow-x: hidden;
 }
 
 .calendar-table .grid-cell {
@@ -424,6 +464,27 @@ button {
 
 .grid-cell.analysis-title {
   font-size: 15px;
+}
+
+.grid-cell.header.big-habit,
+.grid-cell.week,
+.grid-cell.analysis-title {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+
+.grid-cell.weekday {
+  position: sticky;
+  top: var(--tracker-row);
+  z-index: 6;
+}
+
+.grid-cell.date,
+.grid-cell.analysis-header {
+  position: sticky;
+  top: calc(var(--tracker-row) * 2);
+  z-index: 6;
 }
 
 .grid-cell.header.big-habit {
@@ -510,7 +571,7 @@ button {
 }
 
 .progress-track {
-  width: 100%;
+  width: calc(100% - 16px);
   height: 15px;
   margin: 0 8px;
   background: #e1dbd0;
@@ -540,7 +601,29 @@ button {
   min-width: 0;
   width: calc(100% - var(--side-stats) - 6px);
   min-height: 0;
-  height: 150px;
+}
+
+.resize-grip {
+  position: absolute;
+  z-index: 12;
+  opacity: 0;
+  touch-action: none;
+}
+
+.resize-grip.e {
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: ew-resize;
+}
+
+.resize-grip.s {
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 8px;
+  cursor: ns-resize;
 }
 
 .wellness-chart {
